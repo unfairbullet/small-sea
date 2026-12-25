@@ -23,7 +23,8 @@ pub struct Genome { pub g: Vec<Gene>, pub om: f32, pub hue: f32, pub rep: f32, p
 pub struct Seg { pub par: i16, pub gene: u8, pub kind: u8, pub chan: u8, pub len: f32, pub rest: f32, pub amp: f32, pub ph: f32, pub steer: f32, pub sb: f32, pub st: f32 }
 pub const NP: usize = 48; pub const NT: usize = 16; pub const SPAN: f32 = 800.; // ticks a swimmer is given to get somewhere
 pub const FAR: f32 = 40.; // and how far it must get: five lengths of the first cell
-pub struct Body { pub segs: Vec<Seg>, pub mass: f32, pub upkeep: f32, pub length: f32, pub weight: f32, pub moves: bool, pub steers: bool, pub table: Vec<f32>, pub jiggle: f32, pub leaf: f32, pub mix: f32, pub still: Vec<[f32; 6]>, pub nb: usize, pub curl: f32, pub whirl: f32, pub power: Vec<f32>, pub bend: f32, pub swims: f32 }
+pub struct Body { pub segs: Vec<Seg>, pub mass: f32, pub upkeep: f32, pub length: f32, pub weight: f32, pub moves: bool, pub steers: bool, pub table: Vec<f32>, pub jiggle: f32, pub leaf: f32, pub mix: f32, pub still: Vec<[f32; 6]>, pub nb: usize, pub curl: f32, pub whirl: f32, pub power: Vec<f32>, pub bend: f32, pub swims: f32, pub room: Vec<f32> }
+pub const APART: f32 = 1.5; // two parts this far apart do not get in each other's way
 pub fn first_cell() -> Genome { Genome { g: vec![Gene { uid: 0, parent: 0, kind: LEAF, rep: 1, mirror: false, all: false, chan: 0, len: 8., ang: 0., curl: 0., amp: 0., ph: 0., lag: 0., steer: 0., sb: 0., st: 0. }], om: 0.15, hue: 0.33, rep: 1.3, inv: 0.5, mem: 0.1, mu: 0.3 } }
 fn wrap(a: f32) -> f32 { let mut a = a % (2. * PI); if a > PI { a -= 2. * PI } if a < -PI { a += 2. * PI } a }
 impl Genome {
@@ -67,6 +68,11 @@ pub fn pose(s: &[Seg], ph: f32, bias: f32, out: &mut Vec<[f32; 6]>) {
     out.clear();
     for q in s { let (x, y, a, w) = if q.par < 0 { (0., 0., 0., 0.) } else { let p = &out[q.par as usize]; (p[2], p[3], p[4], p[5]) }; let t = ph + q.ph; let (st, ct) = if q.amp != 0. { sc(t) } else { (0., 0.) }; let a = a + q.rest + q.amp * st + bias * q.steer; let w = w + q.amp * ct; let (sa, ca) = sc(a); out.push([x, y, x + q.len * ca, y + q.len * sa, a, w]); }
 }
+// how much of each part has a place of its own: 0 where it lies along an earlier part of the same body, 1 where it is APART or more to the side of all of them
+pub fn room(s: &[Seg], moves: bool, tmp: &mut Vec<[f32; 6]>) -> Vec<f32> {
+    let n = if moves { 4 } else { 1 }; let mut o = vec![0f32; s.len()]; for t in 0..n { pose(s, t as f32 * PI / 2. + 0.3, 0., tmp); for i in 0..s.len() { let p = tmp[i]; for q in 0..4 { let h = (q as f32 + 0.5) / 4.; let (x, y) = (p[0] + (p[2] - p[0]) * h, p[1] + (p[3] - p[1]) * h); let mut m = 1f32;
+        for k in 0..i { let e = tmp[k]; let (ux, uy) = (e[2] - e[0], e[3] - e[1]); let l = s[k].len; let (dx, dy) = (x - e[0], y - e[1]); let along = (dx * ux + dy * uy) / (l * l); if along > 0. && along < 1. { m = m.min((dx * uy - dy * ux).abs() / l / APART) } } o[i] += m / (4 * n) as f32 } } } o
+}
 fn inv3(a: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
     let c = |i: usize, j: usize| { let (p, q, r, s) = ((i + 1) % 3, (i + 2) % 3, (j + 1) % 3, (j + 2) % 3); a[p][r] * a[q][s] - a[p][s] * a[q][r] }; let d = a[0][0] * c(0, 0) + a[0][1] * c(0, 1) + a[0][2] * c(0, 2); let mut o = [[0.; 3]; 3]; for i in 0..3 { for j in 0..3 { o[j][i] = c(i, j) / d } } o
 }
@@ -96,7 +102,7 @@ impl Body {
         let steers = curl > 0. && sb; let (np, nb) = (if moves { NP } else { 1 }, if steers { 1 + 2 * ((curl / 0.25 - 1e-5).ceil() as usize).clamp(1, 16) } else { 1 }); let mut table = Vec::with_capacity(np * nb * NT); let mut tmp = Vec::with_capacity(segs.len());
         for b in 0..nb { let bias = if steers { b as f32 / (nb - 1) as f32 * 2. - 1. } else { 0. }; for p in 0..np { table.extend_from_slice(&solve(&segs, p as f32 / NP as f32 * 2. * PI, bias, &mut tmp)) } }
         let leaf: f32 = segs.iter().filter(|s| s.kind == LEAF).map(|s| s.len).sum(); let maw: f32 = segs.iter().filter(|s| s.kind == MOUTH).map(|s| s.len).sum(); let mix = if leaf + maw > 0. { leaf / (leaf + maw) } else { 0. }; let mut still = vec![]; if !moves && !steers { pose(&segs, 0., 0., &mut still) } let jiggle = 0.5 / (length * length * length).max(1.);
-        let mut o = Body { segs, mass, upkeep, length, weight, moves, steers, table, still, leaf, mix, jiggle, nb, curl, whirl: 0., power: vec![0.; nb], bend: 0., swims: 0. }; let top = |o: &Body, i: usize| o.table.chunks(NT).fold(0f32, |m, t| t[i].abs().max(m)); if moves { o.whirl = top(&o, 2) } if steers { o.curl = o.curl.max(top(&o, 14)); let c = nb / 2 * np; o.bend = o.table[c * NT..(c + np) * NT].chunks(NT).map(|t| t[15]).sum::<f32>() / np as f32 }
+        let room = room(&segs, moves, &mut tmp); let mut o = Body { segs, room, mass, upkeep, length, weight, moves, steers, table, still, leaf, mix, jiggle, nb, curl, whirl: 0., power: vec![0.; nb], bend: 0., swims: 0. }; let top = |o: &Body, i: usize| o.table.chunks(NT).fold(0f32, |m, t| t[i].abs().max(m)); if moves { o.whirl = top(&o, 2) } if steers { o.curl = o.curl.max(top(&o, 14)); let c = nb / 2 * np; o.bend = o.table[c * NT..(c + np) * NT].chunks(NT).map(|t| t[15]).sum::<f32>() / np as f32 }
         if moves { for b in 0..nb { let (far, pw) = o.stroke(b, g.om, &mut tmp); o.power[b] = pw; o.swims = o.swims.max(far) } } o
     }
     // One full stroke at one degree of bending is a small turn and a small shift, and repeating it carries the body round a circle or along a line.

@@ -18,3 +18,30 @@ What I will measure: the average over years 80 to 160 of each history, and the y
 3. **The past will be forgotten sooner.** The stream carries every kind past every place, so one good kind can reach everyone. I expect a more recent common ancestor with the stream.
 
 I have no idea what it will do to the size of bodies or to shells.
+
+---
+
+# A second round, written down before it was run
+
+25 December 2026, 15:51. The forty histories above are done. Two things came out of checking them.
+
+**A cheat.** Copying a gene can grow a part in exactly the same place as another. The rules did not notice, so a dozen leaves in one spot each got full light, beside one holdfast and under one shell. In the seas where most creatures held on, most bodies were stacked like that. So the size of guess 1 above cannot be trusted. In trials of 80 years with such loopholes closed, holding on at the mountain fell from 8% to 1%, and was still commoner with the stream in ten seas of ten.
+
+**A reason.** In seas taken from the histories, the stream lifts dissolved food from the dark deep into the light, and there is much more life. My reason for guess 1 (new water all the time) was not supported: a plant moving with the water at the same depth ate about as much. What holding on seems to save a family from is being carried away from the rich rock.
+
+The rules now have a strict form (`strict=1`): a part needs a place of its own to feed, a shell protects only what is behind it, rock is solid for the whole body and pushes back square to its face, and the grid smears the water less. The first ten seas of the page keep the rules they grew with; at the end of their histories, stacked parts were 0 to 26% of what feeds in them.
+
+Eighty new histories, all strict, 160 years: the same four seas, with seeds 1 to 10 (as before) and 11 to 20 (never used).
+
+| | no stream | stream of 60 |
+|---|---|---|
+| **bowl** | 1001 to 1020 | 1601 to 1620 |
+| **mountain** | 1501 to 1520 | 1401 to 1420 |
+
+I have seen only ten years of seed 6 in two of them. The measures are the same as before, over years 81 to 160. What I expect, on both sea floors unless I say otherwise:
+
+1. **More life with the stream.** A larger share of all matter is alive, and more creatures.
+2. **More holding on with the stream,** but only a few in a hundred.
+3. **No clear difference in swimming.** I guessed fewer before, and that was not supported.
+4. **A more recent common ancestor with the stream** in the bowl. No clear difference at the mountain.
+5. **More animals with the stream.** It was so before, and I do not know why.

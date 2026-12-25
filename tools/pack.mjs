@@ -1,7 +1,7 @@
 // Turns the raw histories in build/ into the files the page loads. Usage: node tools/pack.mjs mainSeed streamSeed
 // mainSeed (1 to 10) and streamSeed (401 to 410) are the two seas shown at twelve moments; the others are shown at the end only
 import fs from 'fs'; import { Sea, flowAt, bed } from '../src/sea.js'; import { genome } from '../src/body.js'; import { Namer, look, parts, num } from '../src/names.js';
-const big = s => s[0].toUpperCase() + s.slice(1), main = +process.argv[2] || 1, star = +process.argv[3] || 401, seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], read = f => JSON.parse(fs.readFileSync(f)), dir = new URL('../data/', import.meta.url); fs.mkdirSync(dir, { recursive: true });
+const big = s => s[0].toUpperCase() + s.slice(1), main = +process.argv[2] || 1, star = +process.argv[3] || 406, seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], read = f => JSON.parse(fs.readFileSync(f)), dir = new URL('../data/', import.meta.url); fs.mkdirSync(dir, { recursive: true });
 const put = (f, o) => { const s = Array.isArray(o) ? '[' + o.map(r => JSON.stringify(r)).join(',\n') + ']' : JSON.stringify(o); fs.writeFileSync(new URL(f, dir), s); return f + ' ' + (s.length / 1024 | 0) + ' KB'; }, log = [];
 for (const o of [100, 200]) for (const s of seeds) if (!fs.existsSync(`build/sea${o + s}.json`)) throw new Error('The charts also need build/sea101.json to sea110.json and build/sea201.json to sea210.json: see README.md');
 for (const o of [400, 500, 600]) for (const s of seeds) if (!fs.existsSync(`build/sea${o + s}.json`)) throw new Error('The stream also needs build/sea401.json to sea410.json, 501 to 510 and 601 to 610: see README.md');

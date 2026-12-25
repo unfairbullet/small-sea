@@ -40,7 +40,7 @@ build/run.exe 1 160 eff=0 meal=0 tag=201   # bites hurt but pay the biter nothin
 build/run.exe 1 160 land=1 stream=60 tag=401  # the other sea floor with a stream round it, tags 401 to 410
 build/run.exe 1 160 land=1 tag=501     # the other sea floor in still water, tags 501 to 510
 build/run.exe 1 160 stream=60 tag=601  # the first sea floor with the stream, tags 601 to 610
-node tools/pack.mjs 10 401             # the two seas shown at twelve moments: 10 comes first, 401 has the stream
+node tools/pack.mjs 10 406             # the two seas shown at twelve moments: 10 comes first, 406 has the stream and the most creatures holding on
 ```
 
 The same seed gives the same sea on the same build. Another compiler or processor may round differently, and then history takes another turn.
