@@ -1,18 +1,18 @@
-import { S, start, open, load, book, animateCard, looks } from './stage.js'; import { river, family, plates, ten, shells } from './museum.js'; import { num } from './names.js';
+import { S, start, open, load, book, animateCard, looks } from './stage.js'; import { river, family, plates, ten, teeth } from './museum.js'; import { num } from './names.js';
 const $ = q => document.querySelector(q), text = (q, t) => { $(q).textContent = t; };
 const NOTES = [
   ['Swimming is real physics', 'At this scale water feels like honey and nothing coasts. Each body is a chain of thin rods, and dragging a rod sideways costs twice as much as dragging it lengthwise. The forces must cancel at every instant, and that alone decides where the body goes. A single hinge that flaps gets nowhere, as Purcell showed in 1977, and it gets nowhere here too.'],
   ['Light and food are real in outline', 'Light fades with depth by the Beer-Lambert law and leaves shade what is below them. Uptake levels off when food is plentiful. Matter is never made or lost: what a creature eats came from the water, and goes back when it dies.'],
-  ['The numbers are mine', 'What a leaf earns, what a bite takes and what a day costs are invented. I tuned them by trying dozens of short runs and keeping settings where the sea stayed alive and busy. A body part that mixes roles pays for it: something half leaf and half mouth does each job less well. Without that rule, almost everything stayed part plant.'],
+  ['The numbers are mine', 'What a leaf earns, what a bite takes and what a day costs are invented. I tuned them over dozens of trial runs, keeping settings where the sea stayed alive and busy, and then fixed them before making the ten histories shown here. A body part that mixes roles pays for it: something half leaf and half mouth does each job less well. Without that rule, almost everything stayed part plant.'],
   ['The genes are simplified', 'A genome is a short list of growing instructions, up to 14, that build a body of up to 48 pieces. Real development is nothing like so tidy. Adults do not grow, and there is no sex: every creature has one parent.'],
-  ['Species are a line I drew', 'A creature counts as a new species when its genes are far enough from the first member of its parent species. Move the line and the counts change; the family tree does not. Names are built by rule from what changed, so a real genus may share one by accident.'],
-  ['What the page shows', 'The long histories were computed beforehand. When you choose a year, the page loads the creatures alive at that moment and runs the same rules in your browser, so from then on the sea is yours, and nobody has seen what happens next. It took about a minute to compute a century; at 1× speed a year here takes under seven.'],
+  ['Species are a line I drew', 'A creature counts as a new species when its genes are far enough from the first member of its parent species. Animals and plants are always counted apart. Move the line and the counts change; who descends from whom does not. Names are built by rule from what changed, so a real genus may share one by accident.'],
+  ['What the page shows', 'The long histories were computed beforehand. When you choose a year, the page loads the creatures alive at that moment and runs the same rules in your browser, so from then on the sea is yours, and nobody has seen what happens next. Each history of 160 years took about five minutes to compute. Here, at 1× speed, one year takes just under seven.'],
 ];
 (async () => {
   try { start(); } catch (e) { text('#wait', 'This page needs WebGL2 to draw the sea, and this browser does not offer it. The museum below still works.'); }
   $('#cols').innerHTML = NOTES.map(() => '<div><h3></h3><p></p></div>').join(''); [...$('#cols').children].forEach((d, i) => { d.children[0].textContent = NOTES[i][0]; d.children[1].textContent = NOTES[i][1]; });
   let d; try { d = await load('seas.json'); } catch { text('#wait', 'The sea did not arrive. Check your connection and reload the page.'); return; } S.seas = d.seas; const main = d.seas.find(s => s.main), last = main.shots.at(-1); open(main.seed, last).catch(() => {});
-  text('#lead', d.lead); text('#found', d.found); text('#teethsub', d.teeth.text); plates(d.plates); ten(d.seas); shells(d.teeth);
+  text('#lead', d.lead); text('#found', d.found); text('#teethsub', d.teeth.text); plates(d.plates); ten(d.seas); teeth(d.teeth); text('#teethend', d.teeth.end);
   const m = await book(main.seed); river(m, main.years); family(m, main.years);
   const spin = () => { if (S.pick) animateCard(); requestAnimationFrame(spin); }; spin();
 })();

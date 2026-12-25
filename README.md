@@ -2,7 +2,7 @@
 
 One green cell is dropped into simulated water. It copies itself, the copies are sometimes a little wrong, and everything else follows. Nobody designed the creatures, and there is no goal or score in the program.
 
-The page shows the living sea, its whole history, a family tree, a field guide of record holders printed like Anna Atkins's cyanotypes, ten replays with different luck, and an experiment on what shells are for.
+The page shows the living sea, its whole history, a family tree, a field guide of record holders printed like Anna Atkins's cyanotypes, ten replays with different luck, and an experiment: the same ten seas with biting switched off.
 
 ## Run it
 
@@ -25,13 +25,15 @@ Everything the page needs is in `index.html`, `style.css`, `src/` and `data/`. I
 | `src/gl.js`, `src/stage.js` | drawing the water and the creatures, camera, creature card |
 | `src/museum.js`, `src/plate.js`, `src/names.js` | history, family tree, plates, replays, invented Latin |
 | `tools/pack.mjs` | turns raw histories into `data/` |
+| `tools/found.mjs`, `tools/teeth.mjs` | the findings in numbers; `tools/words.json` holds the sentences written from them |
 
-To remake the histories (about 15 minutes on eight cores for all twenty):
+To remake the histories (each takes about five minutes with a dozen running at once):
 
 ```
 rustc --edition 2021 -C opt-level=3 -C target-cpu=native -o build/run.exe sim/run.rs
 build/run.exe 1 160                    # seeds 1 to 10
 build/run.exe 1 160 bite=0 tag=101     # the same seeds without biting, tags 101 to 110
+build/run.exe 1 160 eff=0 meal=0 tag=201   # bites that hurt but feed nobody, tags 201 to 210
 node tools/pack.mjs 1                  # 1 is the sea shown first
 ```
 

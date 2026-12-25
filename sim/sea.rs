@@ -79,9 +79,9 @@ impl Sea {
         self.water();
     }
     fn classify(&mut self, nv: u32) {
-        let sp = self.va[nv as usize].sp as usize; let g = self.va[nv as usize].g.clone(); if g.distance(&self.va[self.sp[sp].typ as usize].g) < self.thresh { return }
+        let sp = self.va[nv as usize].sp as usize; let g = self.va[nv as usize].g.clone(); let an = animal(&self.va[nv as usize].b); let near = |s: &Sea, q: usize| { let t = &s.va[s.sp[q].typ as usize]; if animal(&t.b) != an { f32::MAX } else { g.distance(&t.g) } }; if near(self, sp) < self.thresh { return } // plants and animals are never one species
         // near a living sister, daughter or cousin species? then it belongs there
-        let mut best = (self.thresh, usize::MAX); let mut i = 0; while i < self.living.len() { let q = self.living[i] as usize; let s = &self.sp[q]; if s.n == 0 { self.living.swap_remove(i); continue } i += 1; if q == sp { continue } if s.parent as usize != sp && s.parent != self.sp[sp].parent && self.sp[sp].parent != q as i32 { continue } let d = g.distance(&self.va[s.typ as usize].g); if d < best.0 { best = (d, q) } }
+        let mut best = (self.thresh, usize::MAX); let mut i = 0; while i < self.living.len() { let q = self.living[i] as usize; let s = &self.sp[q]; if s.n == 0 { self.living.swap_remove(i); continue } i += 1; if q == sp { continue } if s.parent as usize != sp && s.parent != self.sp[sp].parent && self.sp[sp].parent != q as i32 { continue } let d = near(self, q); if d < best.0 { best = (d, q) } }
         if best.1 != usize::MAX { self.va[nv as usize].sp = best.1 as u32; return }
         self.va[nv as usize].keep = true; self.va[nv as usize].sp = self.sp.len() as u32; self.sp.push(Species { parent: sp as i32, typ: nv, born: self.t, died: 0, n: 0, peak: 0, total: 0, peak_at: self.t, hist: vec![], ate: [0.; 4], depth: 0., depth_n: 0, killed: 0, kills: 0 });
     }
@@ -94,6 +94,8 @@ impl Sea {
         let k = self.r.decay * BT as f64 * self.r.pace; for i in 0..NC { let a = self.d[i] * k; self.d[i] -= a; self.n[i] += a }
     }
 }
+// a body that eats but grows no leaves
+pub fn animal(b: &Body) -> bool { b.leaf == 0. && b.segs.iter().any(|s| s.kind == MOUTH) }
 fn blur(s: &[f32], open: &[bool]) -> Vec<f32> { let mut o = s.to_vec(); for j in 0..NY { for i in 0..NX { let a = j * NX + i; if !open[a] { o[a] = 0.; continue } let mut m = 0.; for b in [j * NX + (i + 1) % NX, j * NX + (i + NX - 1) % NX, if j > 0 { a - NX } else { a }, if j + 1 < NY { a + NX } else { a }] { m += if open[b] { s[b] } else { s[a] } } o[a] = 0.6 * s[a] + 0.1 * m } } o }
 
 pub fn travel(c: &mut Cr, b: &Body, om: f32, g: f32, ticks: f32) {
