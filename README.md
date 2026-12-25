@@ -35,12 +35,17 @@ To remake the histories (each takes roughly five to twenty-two minutes with a do
 mkdir build
 rustc --edition 2021 -C opt-level=3 -C target-cpu=native -o build/run.exe sim/run.rs
 build/run.exe 1 160                    # seeds 1 to 10
-build/run.exe 1 160 bite=0 tag=101     # the same seeds without biting, tags 101 to 110
-build/run.exe 1 160 eff=0 meal=0 tag=201   # bites hurt but pay the biter nothing directly, tags 201 to 210
-build/run.exe 1 160 land=1 stream=60 tag=401  # the other sea floor with a stream round it, tags 401 to 410
-build/run.exe 1 160 land=1 tag=501     # the other sea floor in still water, tags 501 to 510
-build/run.exe 1 160 stream=60 tag=601  # the first sea floor with the stream, tags 601 to 610
-node tools/pack.mjs 10 406             # the two seas shown at twelve moments: 10 comes first, 406 has the stream and the most creatures holding on
+build/run.exe 6 160 land=1 stream=60 tag=406  # the reef that cheated
+
+# the experiments, under strict rules (see below)
+build/run.exe 1 160 strict=1 tag=1001  # the first sea floor in still water, seeds 1 to 20, tags 1001 to 1020
+build/run.exe 1 160 strict=1 stream=60 tag=1601         # with the stream, tags 1601 to 1620
+build/run.exe 1 160 strict=1 land=1 tag=1501            # the other sea floor in still water, tags 1501 to 1520
+build/run.exe 1 160 strict=1 land=1 stream=60 tag=1401  # and with the stream, tags 1401 to 1420
+build/run.exe 1 160 strict=1 bite=0 tag=2001            # no biting, seeds 1 to 10, tags 2001 to 2010
+build/run.exe 1 160 strict=1 eff=0 meal=0 tag=2201      # bites hurt but pay the biter nothing directly, tags 2201 to 2210
+
+node tools/pack.mjs 10 1406            # the two seas shown at twelve moments: 10 comes first, 1406 has the stream
 ```
 
 The same seed gives the same sea on the same build. Another compiler or processor may round differently, and then history takes another turn.
@@ -48,6 +53,8 @@ The same seed gives the same sea on the same build. Another compiler or processo
 ## Evolution finds the bugs
 
 An early version limited how far a body could turn in one step. Creatures evolved to whirl fast enough to hit the limit and were carried along for free. Another line lived off steering bends that the water did not push back on. Both are fixed, every history was run again, and `tools/audit.mjs` now looks for more: it lets the creatures of a snapshot live for a while, writes down how each one moved, and plays the same movements back with the exact forces.
+
+The third cheat was not a movement. Copying a gene can grow a part in exactly the same place as another, and the rules did not notice: eleven leaves in one spot each got full light, under one shell and beside one holdfast. The first try at the stream grew a reef of such bodies. The strict rules (`strict=1`) close this and a few smaller loopholes: a part needs a place of its own to feed, a shell protects only what is behind it, rock is solid for the whole body, and the grid smears the water less. All the experiments were grown again that way. The ten seas of the page keep the rules they grew with, where the cheat is much rarer.
 
 ## Tests
 
