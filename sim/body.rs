@@ -22,7 +22,7 @@ pub struct Genome { pub g: Vec<Gene>, pub om: f32, pub hue: f32, pub rep: f32, p
 #[derive(Clone, Copy, Debug)]
 pub struct Seg { pub par: i16, pub gene: u8, pub kind: u8, pub chan: u8, pub len: f32, pub rest: f32, pub amp: f32, pub ph: f32, pub steer: f32, pub sb: f32, pub st: f32 }
 pub const NP: usize = 24; pub const NB: usize = 5; pub const NT: usize = 12;
-pub struct Body { pub segs: Vec<Seg>, pub mass: f32, pub upkeep: f32, pub length: f32, pub weight: f32, pub moves: bool, pub steers: bool, pub table: Vec<f32>, pub jiggle: f32, pub still: Vec<[f32; 6]>, pub speed: f32, pub power: f32 }
+pub struct Body { pub segs: Vec<Seg>, pub mass: f32, pub upkeep: f32, pub length: f32, pub weight: f32, pub moves: bool, pub steers: bool, pub table: Vec<f32>, pub jiggle: f32, pub leaf: f32, pub mix: f32, pub still: Vec<[f32; 6]>, pub speed: f32, pub power: f32 }
 pub fn first_cell() -> Genome { Genome { g: vec![Gene { uid: 0, parent: 0, kind: LEAF, rep: 1, mirror: false, all: false, chan: 0, len: 8., ang: 0., curl: 0., amp: 0., ph: 0., lag: 0., steer: 0., sb: 0., st: 0. }], om: 0.15, hue: 0.33, rep: 1.3, inv: 0.5, mem: 0.1, mu: 0.3 } }
 fn wrap(a: f32) -> f32 { let mut a = a % (2. * PI); if a > PI { a -= 2. * PI } if a < -PI { a += 2. * PI } a }
 impl Genome {
@@ -91,7 +91,7 @@ impl Body {
         for s in &segs { let k = s.kind as usize; mass += MATTER[k] * s.len; upkeep += UPKEEP[k] * s.len; length += s.len; weight += WEIGHT[k] * s.len; moves |= s.amp != 0.; steer |= s.steer != 0.; if s.sb != 0. || s.st != 0. { sb = true; upkeep += 0.001 } }
         let steers = steer && sb; let (np, nb) = (if moves { NP } else { 1 }, if steers { NB } else { 1 }); let mut table = Vec::with_capacity(np * nb * NT); let mut tmp = Vec::with_capacity(segs.len());
         for b in 0..nb { let bias = if steers { b as f32 / (NB - 1) as f32 * 2. - 1. } else { 0. }; for p in 0..np { table.extend_from_slice(&solve(&segs, p as f32 / NP as f32 * 2. * PI, bias, &mut tmp)) } }
-        let mut still = vec![]; if !moves && !steers { pose(&segs, 0., 0., &mut still) } let jiggle = 0.5 / (length * length * length).max(1.); let mut o = Body { segs, mass, upkeep, length, weight, moves, steers, table, still, jiggle, speed: 0., power: 0. }; if moves { let (d, p) = o.stroke(if steers { 2 } else { 0 }); o.speed = d; o.power = p } o
+        let leaf: f32 = segs.iter().filter(|s| s.kind == LEAF).map(|s| s.len).sum(); let maw: f32 = segs.iter().filter(|s| s.kind == MOUTH).map(|s| s.len).sum(); let mix = if leaf + maw > 0. { leaf / (leaf + maw) } else { 0. }; let mut still = vec![]; if !moves && !steers { pose(&segs, 0., 0., &mut still) } let jiggle = 0.5 / (length * length * length).max(1.); let mut o = Body { segs, mass, upkeep, length, weight, moves, steers, table, still, leaf, mix, jiggle, speed: 0., power: 0. }; if moves { let (d, p) = o.stroke(if steers { 2 } else { 0 }); o.speed = d; o.power = p } o
     }
     // distance covered in one stroke cycle, and mean power at unit phase rate
     pub fn stroke(&self, b: usize) -> (f32, f32) { let (mut x, mut y, mut a, mut w) = (0f32, 0f32, 0f32, 0f32); let h = 2. * PI / NP as f32; let mut far = 0f32; for c in 0..4 { for p in 0..NP { let t = &self.table[(b * NP + p) * NT..]; let am = a + t[2] * h / 2.; x += (t[0] * am.cos() - t[1] * am.sin()) * h; y += (t[0] * am.sin() + t[1] * am.cos()) * h; a += t[2] * h; if c == 0 { w += t[3] / NP as f32 } } far = (x * x + y * y).sqrt() / (c + 1) as f32 } (far, w) }
