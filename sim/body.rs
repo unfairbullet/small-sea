@@ -21,8 +21,9 @@ pub struct Gene { pub uid: u32, pub parent: u8, pub kind: u8, pub rep: u8, pub m
 pub struct Genome { pub g: Vec<Gene>, pub om: f32, pub hue: f32, pub rep: f32, pub inv: f32, pub mem: f32, pub mu: f32 }
 #[derive(Clone, Copy, Debug)]
 pub struct Seg { pub par: i16, pub gene: u8, pub kind: u8, pub chan: u8, pub len: f32, pub rest: f32, pub amp: f32, pub ph: f32, pub steer: f32, pub sb: f32, pub st: f32 }
-pub const NP: usize = 48; pub const NB: usize = 5; pub const NT: usize = 12;
-pub struct Body { pub segs: Vec<Seg>, pub mass: f32, pub upkeep: f32, pub length: f32, pub weight: f32, pub moves: bool, pub steers: bool, pub table: Vec<f32>, pub jiggle: f32, pub leaf: f32, pub mix: f32, pub still: Vec<[f32; 6]>, pub speed: f32, pub power: f32, pub whirl: f32 }
+pub const NP: usize = 48; pub const NT: usize = 16; pub const SPAN: f32 = 800.; // ticks a swimmer is given to get somewhere
+pub const FAR: f32 = 40.; // and how far it must get: five lengths of the first cell
+pub struct Body { pub segs: Vec<Seg>, pub mass: f32, pub upkeep: f32, pub length: f32, pub weight: f32, pub moves: bool, pub steers: bool, pub table: Vec<f32>, pub jiggle: f32, pub leaf: f32, pub mix: f32, pub still: Vec<[f32; 6]>, pub nb: usize, pub curl: f32, pub whirl: f32, pub power: Vec<f32>, pub bend: f32, pub swims: f32 }
 pub fn first_cell() -> Genome { Genome { g: vec![Gene { uid: 0, parent: 0, kind: LEAF, rep: 1, mirror: false, all: false, chan: 0, len: 8., ang: 0., curl: 0., amp: 0., ph: 0., lag: 0., steer: 0., sb: 0., st: 0. }], om: 0.15, hue: 0.33, rep: 1.3, inv: 0.5, mem: 0.1, mu: 0.3 } }
 fn wrap(a: f32) -> f32 { let mut a = a % (2. * PI); if a > PI { a -= 2. * PI } if a < -PI { a += 2. * PI } a }
 impl Genome {
@@ -71,34 +72,47 @@ fn inv3(a: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
 }
 // Resistive force theory: slender rods in Stokes flow, twice as hard to push sideways as endways.
 // A body with no inertia must feel no net force or torque, which fixes its velocity exactly.
-// returns [vx, vy, turn, power] per unit phase rate, the mobility [m00 m01 m02 m11 m12 m22], and the centre of weight x length
+// Two things change a body's shape, and each gets its own answer: the stroke, per unit phase rate, and bending to steer, per unit of bias.
+// returns 0-2 [vx, vy, turn] and 3 power of the stroke, 4-9 the mobility [m00 m01 m02 m11 m12 m22], 10-11 the centre of weight x length, 12-14 [vx, vy, turn] and 15 power of the bend
 pub fn solve(s: &[Seg], ph: f32, bias: f32, tmp: &mut Vec<[f32; 6]>) -> [f32; NT] {
-    pose(s, ph, bias, tmp); let mut a = [[0f64; 3]; 3]; let mut b = [0f64; 3]; let mut wv = [(0f64, 0f64); MAXSEG]; let (mut wx, mut wy) = (0f64, 0f64); let mut start = [(0f64, 0f64); MAXSEG];
-    let parts = |k: usize, tmp: &Vec<[f32; 6]>| { let q = tmp[k]; let l = s[k].len as f64; let (c, n) = ((q[4] as f64).cos(), (q[4] as f64).sin()); ((q[0] as f64 + q[2] as f64) / 2., (q[1] as f64 + q[3] as f64) / 2., l, l * (c * c + 2. * n * n), l * (-c * n), l * (n * n + 2. * c * c), c, n) };
+    pose(s, ph, bias, tmp); let mut a = [[0f64; 3]; 3]; let (mut b, mut d) = ([0f64; 3], [0f64; 3]); let (mut wx, mut wy) = (0f64, 0f64); let bends = s.iter().any(|q| q.steer != 0.);
+    let mut geo = [[0f64; 6]; MAXSEG]; /* middle, drag, length cubed / 6 */ let mut rate = [[0f64; 6]; MAXSEG]; /* velocity of the middle and turning rate, for the stroke and for the bend */ let mut end = [[0f64; 4]; MAXSEG];
     for k in 0..s.len() {
-        let (mx, my, l, dxx, dxy, dyy, c, n) = parts(k, tmp); let w = tmp[k][5] as f64; let v0 = if s[k].par < 0 { (0., 0.) } else { let p = s[k].par as usize; let (pc, pn) = ((tmp[p][4] as f64).cos(), (tmp[p][4] as f64).sin()); let pw = tmp[p][5] as f64; let pl = s[p].len as f64; (start[p].0 - pl * pw * pn, start[p].1 + pl * pw * pc) }; start[k] = v0;
-        let u = (v0.0 - l / 2. * w * n, v0.1 + l / 2. * w * c); wv[k] = u; let (jx, jy) = (-my, mx); let i = 2. * l * l * l / 12.;
+        let q = tmp[k]; let l = s[k].len as f64; let (n, c) = (q[4] as f64).sin_cos(); let (mx, my) = ((q[0] as f64 + q[2] as f64) / 2., (q[1] as f64 + q[3] as f64) / 2.); let (dxx, dxy, dyy) = (l * (c * c + 2. * n * n), l * (-c * n), l * (n * n + 2. * c * c)); let i = l * l * l / 6.; geo[k] = [mx, my, dxx, dxy, dyy, i];
+        let (v0, t0) = if s[k].par < 0 { ([0.; 4], 0.) } else { let p = s[k].par as usize; (end[p], rate[p][5]) }; let w = q[5] as f64; let t = t0 + s[k].steer as f64; end[k] = [v0[0] - l * w * n, v0[1] + l * w * c, v0[2] - l * t * n, v0[3] + l * t * c];
+        let r = [v0[0] - l / 2. * w * n, v0[1] + l / 2. * w * c, w, v0[2] - l / 2. * t * n, v0[3] + l / 2. * t * c, t]; rate[k] = r; let (jx, jy) = (-my, mx);
         a[0][0] += dxx; a[0][1] += dxy; a[1][1] += dyy; let (ex, ey) = (dxx * jx + dxy * jy, dxy * jx + dyy * jy); a[0][2] += ex; a[1][2] += ey; a[2][2] += jx * ex + jy * ey + i;
-        let (fx, fy) = (dxx * u.0 + dxy * u.1, dxy * u.0 + dyy * u.1); b[0] += fx; b[1] += fy; b[2] += jx * fx + jy * fy + i * w; let g = WEIGHT[s[k].kind as usize] as f64 * l; wx += g * mx; wy += g * my;
+        let (fx, fy) = (dxx * r[0] + dxy * r[1], dxy * r[0] + dyy * r[1]); b[0] += fx; b[1] += fy; b[2] += jx * fx + jy * fy + i * w; if bends { let (fx, fy) = (dxx * r[3] + dxy * r[4], dxy * r[3] + dyy * r[4]); d[0] += fx; d[1] += fy; d[2] += jx * fx + jy * fy + i * t } let g = WEIGHT[s[k].kind as usize] as f64 * l; wx += g * mx; wy += g * my;
     }
-    a[1][0] = a[0][1]; a[2][0] = a[0][2]; a[2][1] = a[1][2]; let m = inv3(a); let mut v = [0f64; 3]; for i in 0..3 { for j in 0..3 { v[i] -= m[i][j] * b[j] } }
-    let mut pw = 0.; for k in 0..s.len() { let (mx, my, l, dxx, dxy, dyy, _, _) = parts(k, tmp); let (x, y) = (wv[k].0 + v[0] - v[2] * my, wv[k].1 + v[1] + v[2] * mx); let t = v[2] + tmp[k][5] as f64; pw += dxx * x * x + 2. * dxy * x * y + dyy * y * y + 2. * l * l * l / 12. * t * t; }
-    [v[0] as f32, v[1] as f32, v[2] as f32, pw as f32, m[0][0] as f32, m[0][1] as f32, m[0][2] as f32, m[1][1] as f32, m[1][2] as f32, m[2][2] as f32, wx as f32, wy as f32]
+    a[1][0] = a[0][1]; a[2][0] = a[0][2]; a[2][1] = a[1][2]; let m = inv3(a); let (mut v, mut u) = ([0f64; 3], [0f64; 3]); for i in 0..3 { for j in 0..3 { v[i] -= m[i][j] * b[j]; u[i] -= m[i][j] * d[j] } }
+    let power = |v: &[f64; 3], o: usize| -> f64 { (0..s.len()).map(|k| { let (g, r) = (&geo[k], &rate[k]); let (x, y, t) = (r[o] + v[0] - v[2] * g[1], r[o + 1] + v[1] + v[2] * g[0], v[2] + r[o + 2]); g[2] * x * x + 2. * g[3] * x * y + g[4] * y * y + g[5] * t * t }).sum() }; let (ps, pb) = (power(&v, 0), if bends { power(&u, 3) } else { 0. });
+    [v[0] as f32, v[1] as f32, v[2] as f32, ps as f32, m[0][0] as f32, m[0][1] as f32, m[0][2] as f32, m[1][1] as f32, m[1][2] as f32, m[2][2] as f32, wx as f32, wy as f32, u[0] as f32, u[1] as f32, u[2] as f32, pb as f32]
 }
 impl Body {
     pub fn new(g: &Genome) -> Body {
-        let segs = g.grow(); let (mut mass, mut upkeep, mut length, mut weight) = (0., 0.0015, 0., 0.); let (mut moves, mut sb, mut steer) = (false, false, false);
-        for s in &segs { let k = s.kind as usize; mass += MATTER[k] * s.len; upkeep += UPKEEP[k] * s.len; length += s.len; weight += WEIGHT[k] * s.len; moves |= s.amp != 0.; steer |= s.steer != 0.; if s.sb != 0. || s.st != 0. { sb = true; upkeep += 0.001 } }
-        let steers = steer && sb; let (np, nb) = (if moves { NP } else { 1 }, if steers { NB } else { 1 }); let mut table = Vec::with_capacity(np * nb * NT); let mut tmp = Vec::with_capacity(segs.len());
-        for b in 0..nb { let bias = if steers { b as f32 / (NB - 1) as f32 * 2. - 1. } else { 0. }; for p in 0..np { table.extend_from_slice(&solve(&segs, p as f32 / NP as f32 * 2. * PI, bias, &mut tmp)) } }
-        let leaf: f32 = segs.iter().filter(|s| s.kind == LEAF).map(|s| s.len).sum(); let maw: f32 = segs.iter().filter(|s| s.kind == MOUTH).map(|s| s.len).sum(); let mix = if leaf + maw > 0. { leaf / (leaf + maw) } else { 0. }; let mut still = vec![]; if !moves && !steers { pose(&segs, 0., 0., &mut still) } let jiggle = 0.5 / (length * length * length).max(1.); let mut o = Body { segs, mass, upkeep, length, weight, moves, steers, table, still, leaf, mix, jiggle, speed: 0., power: 0., whirl: 0. }; if moves { o.whirl = o.table.chunks(NT).fold(0., |m, t| t[2].abs().max(m));  let (d, p) = o.stroke(if steers { 2 } else { 0 }); o.speed = d; o.power = p } o
+        let segs = g.grow(); let (mut mass, mut upkeep, mut length, mut weight) = (0., 0.0015, 0., 0.); let (mut moves, mut sb, mut curl) = (false, false, 0f32); let mut turn = [0f32; MAXSEG];
+        for (i, s) in segs.iter().enumerate() { let k = s.kind as usize; mass += MATTER[k] * s.len; upkeep += UPKEEP[k] * s.len; length += s.len; weight += WEIGHT[k] * s.len; moves |= s.amp != 0.; turn[i] = s.steer + if s.par < 0 { 0. } else { turn[s.par as usize] }; curl = curl.max(turn[i].abs()); sb |= s.sb != 0.; if s.sb != 0. || s.st != 0. { upkeep += 0.001 } }
+        // the table: one row for every moment of the stroke, one column for every degree of bending, close enough together that a body never bends by much more than a quarter of a radian between two
+        let steers = curl > 0. && sb; let (np, nb) = (if moves { NP } else { 1 }, if steers { 1 + 2 * ((curl / 0.25 - 1e-5).ceil() as usize).min(16) } else { 1 }); let mut table = Vec::with_capacity(np * nb * NT); let mut tmp = Vec::with_capacity(segs.len());
+        for b in 0..nb { let bias = if steers { b as f32 / (nb - 1) as f32 * 2. - 1. } else { 0. }; for p in 0..np { table.extend_from_slice(&solve(&segs, p as f32 / NP as f32 * 2. * PI, bias, &mut tmp)) } }
+        let leaf: f32 = segs.iter().filter(|s| s.kind == LEAF).map(|s| s.len).sum(); let maw: f32 = segs.iter().filter(|s| s.kind == MOUTH).map(|s| s.len).sum(); let mix = if leaf + maw > 0. { leaf / (leaf + maw) } else { 0. }; let mut still = vec![]; if !moves && !steers { pose(&segs, 0., 0., &mut still) } let jiggle = 0.5 / (length * length * length).max(1.);
+        let mut o = Body { segs, mass, upkeep, length, weight, moves, steers, table, still, leaf, mix, jiggle, nb, curl, whirl: 0., power: vec![0.; nb], bend: 0., swims: 0. }; let top = |o: &Body, i: usize| o.table.chunks(NT).fold(0f32, |m, t| t[i].abs().max(m)); if moves { o.whirl = top(&o, 2) } if steers { o.curl = o.curl.max(top(&o, 14)); let c = nb / 2 * np; o.bend = o.table[c * NT..(c + np) * NT].chunks(NT).map(|t| t[15]).sum::<f32>() / np as f32 }
+        if moves { for b in 0..nb { let (far, pw) = o.stroke(b, g.om, &mut tmp); o.power[b] = pw; o.swims = o.swims.max(far) } } o
     }
-    // distance covered in one stroke cycle, and mean power at unit phase rate
-    pub fn stroke(&self, b: usize) -> (f32, f32) { let (mut x, mut y, mut a, mut w) = (0f32, 0f32, 0f32, 0f32); let h = 2. * PI / NP as f32; let mut far = 0f32; for c in 0..4 { for p in 0..NP { let t = &self.table[(b * NP + p) * NT..]; let am = a + t[2] * h / 2.; x += (t[0] * am.cos() - t[1] * am.sin()) * h; y += (t[0] * am.sin() + t[1] * am.cos()) * h; a += t[2] * h; if c == 0 { w += t[3] / NP as f32 } } far = (x * x + y * y).sqrt() / (c + 1) as f32 } (far, w) }
+    // One full stroke at one degree of bending is a small turn and a small shift, and repeating it carries the body round a circle or along a line.
+    // returns how far the middle of the body gets from where it began within 800 ticks (24 days) of still water, and the mean power at unit phase rate
+    pub fn stroke(&self, b: usize, om: f32, tmp: &mut Vec<[f32; 6]>) -> (f32, f32) {
+        let (mut x, mut y, mut a, mut w) = (0f32, 0f32, 0f32, 0f32); let h = 2. * PI / NP as f32; for p in 0..NP { let t = &self.table[(b * NP + p) * NT..]; let am = a + t[2] * h / 2.; x += (t[0] * am.cos() - t[1] * am.sin()) * h; y += (t[0] * am.sin() + t[1] * am.cos()) * h; a += t[2] * h; w += t[3] / NP as f32 }
+        pose(&self.segs, 0., if self.steers { b as f32 / (self.nb - 1) as f32 * 2. - 1. } else { 0. }, tmp); let (mut mx, mut my) = (0f32, 0f32); for (q, s) in tmp.iter().zip(&self.segs) { mx += (q[0] + q[2]) / 2. * s.len / self.length; my += (q[1] + q[3]) / 2. * s.len / self.length }
+        let once = (x + mx * a.cos() - my * a.sin() - mx).hypot(y + mx * a.sin() + my * a.cos() - my); let half = wrap(a).abs() / 2.; let n = SPAN * om / (2. * PI); (if half < 1e-5 { once * n } else if n * half > PI / 2. { once / half.sin() } else { once * (n * half).sin() / half.sin() }, w)
+    }
     pub fn at(&self, ph: f32, bias: f32) -> [f32; NT] {
         let mut o = [0f32; NT]; if !self.moves && !self.steers { o.copy_from_slice(&self.table[..NT]); return o }
         let (np, p0, p1, fp) = if self.moves { let q = (ph / (2. * PI) * NP as f32).max(0.); let i = q as usize; (NP, i % NP, (i + 1) % NP, q - i as f32) } else { (1, 0, 0, 0.) };
-        let (b0, b1, fb) = if self.steers { let q = (bias + 1.) / 2. * (NB - 1) as f32; let i = (q as usize).min(NB - 2); (i, i + 1, q - i as f32) } else { (0, 0, 0.) };
+        let (b0, b1, fb) = self.column(bias);
         for (b, wb) in [(b0, 1. - fb), (b1, fb)] { if wb == 0. { continue } for (p, wp) in [(p0, 1. - fp), (p1, fp)] { let t = &self.table[(b * np + p) * NT..(b * np + p) * NT + NT]; let w = wb * wp; for i in 0..NT { o[i] += w * t[i] } } } o
     }
+    fn column(&self, bias: f32) -> (usize, usize, f32) { if !self.steers { return (0, 0, 0.) } let q = ((bias + 1.) / 2. * (self.nb - 1) as f32).max(0.); let i = (q as usize).min(self.nb - 2); (i, i + 1, q - i as f32) }
+    // power of moving: a stroke at phase rate w and a bend at rate t
+    pub fn effort(&self, bias: f32, w: f32, t: f32) -> f32 { let (i, j, f) = self.column(bias); (self.power[i] * (1. - f) + self.power[j] * f) * w * w + self.bend * t * t }
 }

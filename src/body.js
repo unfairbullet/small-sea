@@ -1,7 +1,7 @@
 // Genomes, growth and swimming: the same rules as sim/body.rs, checked against it by tools/check.mjs
 export const PI = Math.PI, TAU = 2 * PI, TISSUE = 0, LEAF = 1, MOUTH = 2, FLOAT = 3, SHELL = 4, HOLD = 5, KINDS = 6;
 export const MATTER = [.5, 1, 1.2, .5, 1.2, .6], UPKEEP = [.0005, .0012, .0018, .0006, .0003, .0005], WEIGHT = [.03, .08, .12, -.6, .5, .15];
-export const MAXSEG = 48, MAXGENE = 14, NP = 48, NB = 5, NT = 12;
+export const MAXSEG = 48, MAXGENE = 14, NP = 48, NT = 16, SPAN = 800, FAR = 40; // a swimmer is a body that can get 40 units away, five lengths of the first cell, in 800 ticks (24 days) of still water
 export function rng(seed) { let a = seed >>> 0; const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; return { f, n: k => f() * k | 0, g: () => Math.sqrt(-2 * Math.log(Math.max(1e-7, f()))) * Math.cos(TAU * f()), t: () => (f() + f() - 1) * 2.4494897 }; }
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, mod1 = v => v - Math.floor(v), exp = Math.exp, abs = Math.abs;
 export const wrap = a => { a %= TAU; return a > PI ? a - TAU : a < -PI ? a + TAU : a; };
@@ -40,31 +40,41 @@ export function grow(o) {
 export function pose(s, ph, bias, out) {
   for (let i = 0, o = 0; i < s.length; i++, o += 6) { const q = s[i]; let x = 0, y = 0, a = 0, w = 0; if (q.par >= 0) { const p = q.par * 6; x = out[p + 2]; y = out[p + 3]; a = out[p + 4]; w = out[p + 5]; } const t = ph + q.ph; a += q.rest + q.amp * Math.sin(t) + bias * q.steer; w += q.amp * Math.cos(t); out[o] = x; out[o + 1] = y; out[o + 2] = x + q.len * Math.cos(a); out[o + 3] = y + q.len * Math.sin(a); out[o + 4] = a; out[o + 5] = w; }
 }
-const T = new Float64Array(MAXSEG * 6), U = new Float64Array(MAXSEG * 9);
-// Slender rods in water with no inertia: the forces must cancel, and that fixes the velocity
+const T = new Float64Array(MAXSEG * 6), U = new Float64Array(MAXSEG * 15);
+// Slender rods in water with no inertia: the forces must cancel, and that fixes the velocity. Once for the stroke, per unit of phase, and once for bending to steer, per unit of bias.
+// out: 0-2 velocity and turning of the stroke, 3 its power, 4-9 mobility, 10-11 centre of weight, 12-14 velocity and turning of the bend, 15 its power
 export function solve(s, ph, bias, out, o) {
-  pose(s, ph, bias, T); let a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, b0 = 0, b1 = 0, b2 = 0, wx = 0, wy = 0;
-  for (let k = 0; k < s.length; k++) { const q = k * 6, u = k * 9, l = s[k].len, w = T[q + 5], co = Math.cos(T[q + 4]), si = Math.sin(T[q + 4]), mx = (T[q] + T[q + 2]) / 2, my = (T[q + 1] + T[q + 3]) / 2; let vx = 0, vy = 0; if (s[k].par >= 0) { const p = s[k].par * 9; vx = U[p + 7]; vy = U[p + 8]; }
-    U[u + 7] = vx - l * w * si; U[u + 8] = vy + l * w * co; vx -= l / 2 * w * si; vy += l / 2 * w * co; const xx = l * (co * co + 2 * si * si), xy = -l * co * si, yy = l * (si * si + 2 * co * co), i = l * l * l / 6; U[u] = vx; U[u + 1] = vy; U[u + 2] = xx; U[u + 3] = xy; U[u + 4] = yy; U[u + 5] = mx; U[u + 6] = my;
-    const ex = -xx * my + xy * mx, ey = -xy * my + yy * mx; a += xx; b += xy; c += ex; d += yy; e += ey; f += -my * ex + mx * ey + i; const fx = xx * vx + xy * vy, fy = xy * vx + yy * vy; b0 += fx; b1 += fy; b2 += -my * fx + mx * fy + i * w; const g = WEIGHT[s[k].kind] * l; wx += g * mx; wy += g * my; }
-  const A = d * f - e * e, B = c * e - b * f, C = b * e - c * d, D = a * f - c * c, E = b * c - a * e, F = a * d - b * b, z = 1 / (a * A + b * B + c * C), v0 = -(A * b0 + B * b1 + C * b2) * z, v1 = -(B * b0 + D * b1 + E * b2) * z, v2 = -(C * b0 + E * b1 + F * b2) * z; let pw = 0;
-  for (let k = 0; k < s.length; k++) { const u = k * 9, l = s[k].len, x = U[u] + v0 - v2 * U[u + 6], y = U[u + 1] + v1 + v2 * U[u + 5], t = v2 + T[k * 6 + 5]; pw += U[u + 2] * x * x + 2 * U[u + 3] * x * y + U[u + 4] * y * y + l * l * l / 6 * t * t; }
-  out[o] = v0; out[o + 1] = v1; out[o + 2] = v2; out[o + 3] = pw; out[o + 4] = A * z; out[o + 5] = B * z; out[o + 6] = C * z; out[o + 7] = D * z; out[o + 8] = E * z; out[o + 9] = F * z; out[o + 10] = wx; out[o + 11] = wy;
+  pose(s, ph, bias, T); let a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, b0 = 0, b1 = 0, b2 = 0, d0 = 0, d1 = 0, d2 = 0, wx = 0, wy = 0;
+  for (let k = 0; k < s.length; k++) { const q = k * 6, u = k * 15, l = s[k].len, w = T[q + 5], co = Math.cos(T[q + 4]), si = Math.sin(T[q + 4]), mx = (T[q] + T[q + 2]) / 2, my = (T[q + 1] + T[q + 3]) / 2; let vx = 0, vy = 0, ux = 0, uy = 0, t = s[k].steer; if (s[k].par >= 0) { const p = s[k].par * 15; vx = U[p + 7]; vy = U[p + 8]; ux = U[p + 9]; uy = U[p + 10]; t += U[p + 11]; }
+    U[u + 7] = vx - l * w * si; U[u + 8] = vy + l * w * co; U[u + 9] = ux - l * t * si; U[u + 10] = uy + l * t * co; U[u + 11] = t; vx -= l / 2 * w * si; vy += l / 2 * w * co; ux -= l / 2 * t * si; uy += l / 2 * t * co; const xx = l * (co * co + 2 * si * si), xy = -l * co * si, yy = l * (si * si + 2 * co * co), i = l * l * l / 6; U[u] = vx; U[u + 1] = vy; U[u + 2] = xx; U[u + 3] = xy; U[u + 4] = yy; U[u + 5] = mx; U[u + 6] = my; U[u + 12] = ux; U[u + 13] = uy;
+    const ex = -xx * my + xy * mx, ey = -xy * my + yy * mx; a += xx; b += xy; c += ex; d += yy; e += ey; f += -my * ex + mx * ey + i; let fx = xx * vx + xy * vy, fy = xy * vx + yy * vy; b0 += fx; b1 += fy; b2 += -my * fx + mx * fy + i * w; fx = xx * ux + xy * uy; fy = xy * ux + yy * uy; d0 += fx; d1 += fy; d2 += -my * fx + mx * fy + i * t; const g = WEIGHT[s[k].kind] * l; wx += g * mx; wy += g * my; }
+  const A = d * f - e * e, B = c * e - b * f, C = b * e - c * d, D = a * f - c * c, E = b * c - a * e, F = a * d - b * b, z = 1 / (a * A + b * B + c * C), v0 = -(A * b0 + B * b1 + C * b2) * z, v1 = -(B * b0 + D * b1 + E * b2) * z, v2 = -(C * b0 + E * b1 + F * b2) * z, u0 = -(A * d0 + B * d1 + C * d2) * z, u1 = -(B * d0 + D * d1 + E * d2) * z, u2 = -(C * d0 + E * d1 + F * d2) * z; let pw = 0, pb = 0;
+  for (let k = 0; k < s.length; k++) { const u = k * 15, l = s[k].len, i = l * l * l / 6; let x = U[u] + v0 - v2 * U[u + 6], y = U[u + 1] + v1 + v2 * U[u + 5], t = v2 + T[k * 6 + 5]; pw += U[u + 2] * x * x + 2 * U[u + 3] * x * y + U[u + 4] * y * y + i * t * t; x = U[u + 12] + u0 - u2 * U[u + 6]; y = U[u + 13] + u1 + u2 * U[u + 5]; t = u2 + U[u + 11]; pb += U[u + 2] * x * x + 2 * U[u + 3] * x * y + U[u + 4] * y * y + i * t * t; }
+  out[o] = v0; out[o + 1] = v1; out[o + 2] = v2; out[o + 3] = pw; out[o + 4] = A * z; out[o + 5] = B * z; out[o + 6] = C * z; out[o + 7] = D * z; out[o + 8] = E * z; out[o + 9] = F * z; out[o + 10] = wx; out[o + 11] = wy; out[o + 12] = u0; out[o + 13] = u1; out[o + 14] = u2; out[o + 15] = pb;
 }
 export class Body {
   constructor(g) {
-    const s = this.segs = grow(g); let mass = 0, upkeep = .0015, length = 0, weight = 0, moves = false, sb = false, steer = false;
-    for (const q of s) { mass += MATTER[q.kind] * q.len; upkeep += UPKEEP[q.kind] * q.len; length += q.len; weight += WEIGHT[q.kind] * q.len; moves ||= q.amp !== 0; steer ||= q.steer !== 0; if (q.sb || q.st) { sb = true; upkeep += .001; } }
+    const s = this.segs = grow(g), turn = []; let mass = 0, upkeep = .0015, length = 0, weight = 0, moves = false, sb = false, curl = 0;
+    s.forEach((q, i) => { mass += MATTER[q.kind] * q.len; upkeep += UPKEEP[q.kind] * q.len; length += q.len; weight += WEIGHT[q.kind] * q.len; moves ||= q.amp !== 0; turn[i] = q.steer + (q.par < 0 ? 0 : turn[q.par]); curl = Math.max(curl, abs(turn[i])); sb ||= q.sb !== 0; if (q.sb || q.st) upkeep += .001; });
     let leaf = 0, maw = 0; for (const q of s) if (q.kind === LEAF) leaf += q.len; else if (q.kind === MOUTH) maw += q.len; this.leaf = leaf; this.maw = maw; this.mix = leaf + maw ? leaf / (leaf + maw) : 0;
-    Object.assign(this, { mass, upkeep, length, weight, moves, steers: steer && sb, jiggle: .5 / Math.max(1, length ** 3), speed: 0, power: 0, whirl: 0 }); const nb = this.steers ? NB : 1, np = moves ? NP : 1; this.table = new Float32Array(np * nb * NT);
-    for (let b = 0; b < nb; b++) for (let p = 0; p < np; p++) solve(s, p / NP * TAU, this.steers ? b / (NB - 1) * 2 - 1 : 0, this.table, (b * np + p) * NT); if (moves) { this.stroke(this.steers ? 2 : 0); for (let i = 2; i < this.table.length; i += NT) this.whirl = Math.max(this.whirl, abs(this.table[i])); }
+    // the table: one row for every moment of the stroke, one column for every degree of bending
+    const steers = curl > 0 && sb, nb = this.nb = steers ? 1 + 2 * Math.min(16, Math.ceil(curl / .25 - 1e-5)) : 1, np = moves ? NP : 1; Object.assign(this, { mass, upkeep, length, weight, moves, steers, curl, whirl: 0, power: new Float64Array(nb), bend: 0, swims: 0, stride: 0, jiggle: .5 / Math.max(1, length ** 3) }); const t = this.table = new Float32Array(np * nb * NT);
+    for (let b = 0; b < nb; b++) for (let p = 0; p < np; p++) solve(s, p / NP * TAU, this.bent(b), t, (b * np + p) * NT); if (moves) for (let i = 2; i < t.length; i += NT) this.whirl = Math.max(this.whirl, abs(t[i])); if (steers) { for (let i = 14; i < t.length; i += NT) this.curl = Math.max(this.curl, abs(t[i])); for (let p = 0, i = (nb >> 1) * np * NT + 15; p < np; p++, i += NT) this.bend += t[i] / np; } if (moves) for (let b = 0; b < nb; b++) this.stroke(b, g.om);
     // how far it reaches, for framing
     pose(s, 0, 0, T); let r = 0; for (let i = 0; i < s.length; i++) r = Math.max(r, Math.hypot(T[i * 6 + 2], T[i * 6 + 3])); this.reach = Math.max(r, s[0].len);
   }
-  stroke(b) { let x = 0, y = 0, a = 0, w = 0; const h = TAU / NP, t = this.table; for (let c = 0; c < 4; c++) { for (let p = 0; p < NP; p++) { const i = (b * NP + p) * NT, m = a + t[i + 2] * h / 2; x += (t[i] * Math.cos(m) - t[i + 1] * Math.sin(m)) * h; y += (t[i] * Math.sin(m) + t[i + 1] * Math.cos(m)) * h; a += t[i + 2] * h; if (!c) w += t[i + 3] / NP; } this.speed = Math.hypot(x, y) / (c + 1); } this.power = w; }
+  bent(b) { return this.nb > 1 ? b / (this.nb - 1) * 2 - 1 : 0; }
+  // One full stroke at one degree of bending is a small turn and a small shift, and repeating it carries the body round a circle or along a line. How far does its middle get in 800 ticks?
+  stroke(b, om) {
+    let x = 0, y = 0, a = 0, w = 0; const h = TAU / NP, t = this.table; for (let p = 0; p < NP; p++) { const i = (b * NP + p) * NT, m = a + t[i + 2] * h / 2; x += (t[i] * Math.cos(m) - t[i + 1] * Math.sin(m)) * h; y += (t[i] * Math.sin(m) + t[i + 1] * Math.cos(m)) * h; a += t[i + 2] * h; w += t[i + 3] / NP; }
+    pose(this.segs, 0, this.bent(b), T); let mx = 0, my = 0; this.segs.forEach((s, i) => { mx += (T[i * 6] + T[i * 6 + 2]) / 2 * s.len / this.length; my += (T[i * 6 + 1] + T[i * 6 + 3]) / 2 * s.len / this.length; }); const co = Math.cos(a), si = Math.sin(a), once = Math.hypot(x + mx * co - my * si - mx, y + mx * si + my * co - my), half = abs(wrap(a)) / 2, n = SPAN * om / TAU, far = half < 1e-5 ? once * n : n * half > PI / 2 ? once / Math.sin(half) : once * Math.sin(n * half) / Math.sin(half);
+    this.power[b] = w; if (far > this.swims) { this.swims = far; this.stride = once; }
+  }
   at(ph, bias, o) {
-    const t = this.table; if (!this.moves && !this.steers) { for (let i = 0; i < NT; i++) o[i] = t[i]; return o; }
-    let np = 1, p0 = 0, p1 = 0, fp = 0, b0 = 0, b1 = 0, fb = 0; if (this.moves) { const q = Math.max(0, ph / TAU * NP), i = q | 0; np = NP; p0 = i % NP; p1 = (i + 1) % NP; fp = q - i; } if (this.steers) { const q = (bias + 1) / 2 * (NB - 1), i = Math.min(q | 0, NB - 2); b0 = i; b1 = i + 1; fb = q - i; }
+    const t = this.table, nb = this.nb; if (!this.moves && !this.steers) { for (let i = 0; i < NT; i++) o[i] = t[i]; return o; }
+    let np = 1, p0 = 0, p1 = 0, fp = 0, b0 = 0, b1 = 0, fb = 0; if (this.moves) { const q = Math.max(0, ph / TAU * NP), i = q | 0; np = NP; p0 = i % NP; p1 = (i + 1) % NP; fp = q - i; } if (this.steers) { const q = Math.max(0, (bias + 1) / 2 * (nb - 1)), i = Math.min(q | 0, nb - 2); b0 = i; b1 = i + 1; fb = q - i; }
     const i0 = (b0 * np + p0) * NT, i1 = (b0 * np + p1) * NT, i2 = (b1 * np + p0) * NT, i3 = (b1 * np + p1) * NT, w0 = (1 - fb) * (1 - fp), w1 = (1 - fb) * fp, w2 = fb * (1 - fp), w3 = fb * fp; for (let i = 0; i < NT; i++) o[i] = w0 * t[i0 + i] + w1 * t[i1 + i] + w2 * t[i2 + i] + w3 * t[i3 + i]; return o;
   }
+  // power of moving: a stroke at phase rate w and a bend at rate t
+  effort(bias, w, t) { if (!this.steers) return this.power[0] * w * w; const q = Math.max(0, (bias + 1) / 2 * (this.nb - 1)), i = Math.min(q | 0, this.nb - 2), f = q - i; return (this.power[i] * (1 - f) + this.power[i + 1] * f) * w * w + this.bend * t * t; }
 }
