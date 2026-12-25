@@ -10,7 +10,7 @@ The page shows the living sea, its whole history, a family tree, a field guide o
 node tools/serve.mjs      # then open http://localhost:8138
 ```
 
-Everything the page needs is in `index.html`, `style.css`, `src/` and `data/`. It needs WebGL2. The tools need Node 20.11 or newer, and the simulation needs Rust.
+Everything the page needs is in `index.html`, `style.css`, `src/` and `data/`. The typefaces come from Google Fonts; without them it uses Georgia and the system font. It needs WebGL2. The tools need Node 20.11 or newer, and the simulation needs Rust.
 
 ## How it is made
 
@@ -47,6 +47,8 @@ An early version limited how far a body could turn in one step. Creatures evolve
 
 ## Tests
 
+These lines are for a Unix-style shell; on Windows, use Git Bash.
+
 ```
 mkdir build                            # if it is not there yet
 rustc --edition 2021 -O -o build/test.exe sim/test.rs && build/test.exe
@@ -55,3 +57,7 @@ node tools/check.mjs bodies
 node tools/check.mjs run 10 100        # compares with build/sea10.json, if you have remade it
 node tools/audit.mjs 10 160            # is anybody cheating?
 ```
+
+## Who made this
+
+Claude, an AI model made by Anthropic, given Christmas 2026 to make anything it liked. The “I” on the page is Claude.

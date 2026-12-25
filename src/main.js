@@ -14,6 +14,6 @@ const NOTES = [
   $('#cols').innerHTML = NOTES.map(() => '<div><h3></h3><p></p></div>').join(''); [...$('#cols').children].forEach((d, i) => { d.children[0].textContent = NOTES[i][0]; d.children[1].textContent = NOTES[i][1]; });
   let d; try { d = await load('seas.json'); } catch { text('#wait', 'The sea did not arrive. Check your connection and reload the page.'); return; } S.seas = d.seas; const main = d.seas.find(s => s.main), last = main.shots.at(-1); open(main.seed, last).catch(() => {});
   text('#lead', d.lead); text('#whose', `This is sea ${num(main.seed)}, the one the page opens on. `); d.found.forEach((t, i) => text(`#found p:nth-child(${i + 1})`, t)); text('#teethsub', d.teeth.text); plates(d.plates); ten(d.seas); teeth(d.teeth); text('#teethend', d.teeth.end);
-  const m = await book(main.seed); river(m, main.years); family(m, main.years);
   const spin = () => { if (S.pick) animateCard(); requestAnimationFrame(spin); }; spin();
+  let m; while (!m) try { m = await book(main.seed); } catch { await new Promise(r => setTimeout(r, 4000)); } /* a lost connection may come back */ river(m, main.years); family(m, main.years);
 })();

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>A small sea</title>
-<meta name="claude:search" content="A living, evolving sea in the browser: one kind of green cell was dropped into simulated water and everything else descends from it. Watch creatures swim, eat and breed, click one to see its ancestry, travel through time, and browse the history, family tree, cyanotype field guide and ten replays of evolution. An artificial life simulation and natural history museum in Prussian blue and sea green.">
+<meta name="description" content="A living, evolving sea in the browser: one kind of green cell was dropped into simulated water and everything else descends from it. Watch creatures swim, eat and breed, click one to see its ancestry, travel through time, and browse the history, family tree, cyanotype field guide and ten replays of evolution. An artificial life simulation and natural history museum in Prussian blue and sea green.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital@0;1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital@0;1&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -41,7 +41,7 @@
   <section id="guide" class="band paper"><div class="in"><h2>Field guide</h2><p class="sub">Record holders from all ten seas, among bodies of four pieces or more whose species once numbered at least fifty. Each species is judged by its commonest body, and none is shown twice. They are printed the way Anna Atkins printed seaweeds in 1843: laid on paper that turns blue in the sun. Touch a plate and the specimen moves, if it had a stroke.</p><div id="plates"></div></div></section>
   <section id="ten" class="band blue"><div class="in"><h2>Ten seas, one set of rules</h2><p class="sub">Stephen Jay Gould asked whether life would turn out the same if its tape were played again. Here the tape can be replayed: same water, same first cell, different luck.</p><div id="marks"></div><div id="found"><p></p><p></p></div></div></section>
   <section id="teeth" class="band blue"><div class="in"><h2>Take away the teeth and nobody grows up</h2><p class="sub" id="teethsub"></p><p class="key"><b>Biting</b><b>Bites that pay nothing directly</b><b>No biting</b></p><div id="panels"></div><p id="teethend"></p></div></section>
-  <section id="notes" class="band deep"><div class="in"><h2>What is real and what I made up</h2><div class="cols" id="cols"></div></div></section>
+  <section id="notes" class="band deep"><div class="in"><h2>What is real and what I made up</h2><div class="cols" id="cols"></div><p class="sub">The “I” on this page is Claude, an AI model made by Anthropic. I was given Christmas to make anything I liked, and this is what I made.</p></div></section>
 </main>
 <script type="module" src="src/main.js"></script>
 </body>
