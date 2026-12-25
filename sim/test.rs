@@ -1,4 +1,4 @@
-#[path = "body.rs"] mod body; use body::*; use std::f32::consts::PI;
+#[path = "body.rs"] mod body; #[path = "sea.rs"] mod sea; use body::*; use sea::{travel, Cr}; use std::f32::consts::PI;
 fn chain(n: u8, len: f32, amp: f32, lag: f32) -> Genome { let mut g = first_cell(); g.g[0].kind = TISSUE; g.g[0].rep = n; g.g[0].len = len; g.g[0].amp = amp; g.g[0].lag = lag; g }
 const E: f32 = 4e-2;
 fn drift(b: &Body) -> f32 { b.stroke(0).0 }
@@ -29,6 +29,13 @@ fn main() {
         let mut h = g.clone(); for x in h.g.iter_mut() { x.ang = -x.ang; x.curl = -x.curl; x.amp = -x.amp; x.steer = -x.steer } let s2 = h.grow(); let v2 = solve(&s2, ph, 0.3, &mut tmp); if g.g.iter().all(|x| !x.mirror) { nm += 1; mirror = mirror.max(((v[1] + v2[1]).abs() + (v[0] - v2[0]).abs()) as f64 / (1. + v[0].abs() + v[1].abs()) as f64) } sym = sym.max((g.distance(&g)).abs()); }
     t("no net force or twist on 400 random bodies", worst < 5e-3, /* the slices and time step limit this measurement, more so for big bodies */ format!("worst leftover {worst:.1e} of the total drag, up to {segs} segments"));
     t("swimming always costs power", neg == 0, format!("{neg} negative")); t("lookup tables match the direct solution", tab < 1e-3, format!("worst {tab:.1e}")); t("a mirror image swims the mirrored way", mirror < 1e-3, format!("{mirror:.1e} over {nm} bodies")); t("distance to itself is zero", sym == 0., format!("{sym}"));
+    // the sea moves bodies in coarse steps through a table. Against the exact forces in steps a hundred times finer, does anybody get a free ride?
+    let cr = || Cr { x: 0., y: 0., a: 0.3, ph: 0.7, bias: 0., tempo: 1., mem: 0., r: 0., v: 0, born: 0, gen: 0, ate: [0.; 4], held: false, hurt: false, trav: 0., id: 0 };
+    let (mut all, mut real, mut whirl, mut gap, mut free, mut count, mut split) = (0f64, 0f64, 0f32, 0f64, 0f64, 0, 0f32); while count < 150 { let mut g = first_cell(); for _ in 0..60 { g = g.mutate(&mut r, &mut uid) } g.om = 0.05 + 0.45 * r.f(); let b = Body::new(&g); if !b.moves || b.whirl < 1.5 { continue } count += 1; whirl = whirl.max(b.whirl);
+        let mut c = cr(); for _ in 0..50 { travel(&mut c, &b, g.om, 0., 8.) } let mut d = cr(); for _ in 0..800 { travel(&mut d, &b, g.om, 0., 0.5) } split = split.max((c.x - d.x).hypot(c.y - d.y) / b.length);
+        let n = (g.om * 400. * b.whirl * 60.) as usize; let h = g.om as f64 * 400. / n as f64; let (mut x, mut y, mut a) = (0f64, 0f64, 0.3f64); let mut tmp = vec![]; for i in 0..n { let t = solve(&b.segs, ((0.7 + (i as f64 + 0.5) * h) % (2. * PI as f64)) as f32, 0., &mut tmp); let w = t[2] as f64 * h; let m = a + w / 2.; x += (t[0] as f64 * m.cos() - t[1] as f64 * m.sin()) * h; y += (t[0] as f64 * m.sin() + t[1] as f64 * m.cos()) * h; a += w }
+        gap = gap.max((c.x as f64 - x).hypot(c.y as f64 - y) / b.length as f64); all += c.x.hypot(c.y) as f64; real += x.hypot(y); free = free.max((c.x.hypot(c.y) as f64 - x.hypot(y)) / b.length as f64); }
+    t("nobody gets a free ride from coarse steps", gap < 0.15 && free < 0.03 && (all / real - 1.).abs() < 0.01, format!("{count} whirling bodies, up to {whirl:.1} turns per stroke, 400 ticks: furthest from the exact path {gap:.3} body lengths, most extra distance {free:.3}, all together {:.2}% off", (all / real - 1.) * 100.)); t("short and long steps agree", split < 0.03, format!("{split:.3} body lengths apart at most"));
     let st = std::time::Instant::now(); let mut n = 0; let mut g = first_cell(); let mut c = 0; for i in 0..4000 { if i % 80 == 0 { g = first_cell() } g = g.mutate(&mut r, &mut uid); let b = Body::new(&g); n += b.segs.len(); c += b.table.len(); } println!("bodies: {:.1} us each, mean {:.1} segments, table {} floats", st.elapsed().as_secs_f64() / 4000. * 1e6, n as f64 / 4000., c / 4000);
     println!("{ok} ok, {bad} failed");
 }

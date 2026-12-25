@@ -1,7 +1,7 @@
 // Genomes, growth and swimming: the same rules as sim/body.rs, checked against it by tools/check.mjs
 export const PI = Math.PI, TAU = 2 * PI, TISSUE = 0, LEAF = 1, MOUTH = 2, FLOAT = 3, SHELL = 4, HOLD = 5, KINDS = 6;
 export const MATTER = [.5, 1, 1.2, .5, 1.2, .6], UPKEEP = [.0005, .0012, .0018, .0006, .0003, .0005], WEIGHT = [.03, .08, .12, -.6, .5, .15];
-export const MAXSEG = 48, MAXGENE = 14, NP = 24, NB = 5, NT = 12;
+export const MAXSEG = 48, MAXGENE = 14, NP = 48, NB = 5, NT = 12;
 export function rng(seed) { let a = seed >>> 0; const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; return { f, n: k => f() * k | 0, g: () => Math.sqrt(-2 * Math.log(Math.max(1e-7, f()))) * Math.cos(TAU * f()), t: () => (f() + f() - 1) * 2.4494897 }; }
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, mod1 = v => v - Math.floor(v), exp = Math.exp, abs = Math.abs;
 export const wrap = a => { a %= TAU; return a > PI ? a - TAU : a < -PI ? a + TAU : a; };
@@ -56,8 +56,8 @@ export class Body {
     const s = this.segs = grow(g); let mass = 0, upkeep = .0015, length = 0, weight = 0, moves = false, sb = false, steer = false;
     for (const q of s) { mass += MATTER[q.kind] * q.len; upkeep += UPKEEP[q.kind] * q.len; length += q.len; weight += WEIGHT[q.kind] * q.len; moves ||= q.amp !== 0; steer ||= q.steer !== 0; if (q.sb || q.st) { sb = true; upkeep += .001; } }
     let leaf = 0, maw = 0; for (const q of s) if (q.kind === LEAF) leaf += q.len; else if (q.kind === MOUTH) maw += q.len; this.leaf = leaf; this.maw = maw; this.mix = leaf + maw ? leaf / (leaf + maw) : 0;
-    Object.assign(this, { mass, upkeep, length, weight, moves, steers: steer && sb, jiggle: .5 / Math.max(1, length ** 3), speed: 0, power: 0 }); const nb = this.steers ? NB : 1, np = moves ? NP : 1; this.table = new Float32Array(np * nb * NT);
-    for (let b = 0; b < nb; b++) for (let p = 0; p < np; p++) solve(s, p / NP * TAU, this.steers ? b / (NB - 1) * 2 - 1 : 0, this.table, (b * np + p) * NT); if (moves) this.stroke(this.steers ? 2 : 0);
+    Object.assign(this, { mass, upkeep, length, weight, moves, steers: steer && sb, jiggle: .5 / Math.max(1, length ** 3), speed: 0, power: 0, whirl: 0 }); const nb = this.steers ? NB : 1, np = moves ? NP : 1; this.table = new Float32Array(np * nb * NT);
+    for (let b = 0; b < nb; b++) for (let p = 0; p < np; p++) solve(s, p / NP * TAU, this.steers ? b / (NB - 1) * 2 - 1 : 0, this.table, (b * np + p) * NT); if (moves) { this.stroke(this.steers ? 2 : 0); for (let i = 2; i < this.table.length; i += NT) this.whirl = Math.max(this.whirl, abs(this.table[i])); }
     // how far it reaches, for framing
     pose(s, 0, 0, T); let r = 0; for (let i = 0; i < s.length; i++) r = Math.max(r, Math.hypot(T[i * 6 + 2], T[i * 6 + 3])); this.reach = Math.max(r, s[0].len);
   }

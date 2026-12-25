@@ -98,15 +98,17 @@ impl Sea {
 pub fn animal(b: &Body) -> bool { b.leaf == 0. && b.segs.iter().any(|s| s.kind == MOUTH) }
 fn blur(s: &[f32], open: &[bool]) -> Vec<f32> { let mut o = s.to_vec(); for j in 0..NY { for i in 0..NX { let a = j * NX + i; if !open[a] { o[a] = 0.; continue } let mut m = 0.; for b in [j * NX + (i + 1) % NX, j * NX + (i + NX - 1) % NX, if j > 0 { a - NX } else { a }, if j + 1 < NY { a + NX } else { a }] { m += if open[b] { s[b] } else { s[a] } } o[a] = 0.6 * s[a] + 0.1 * m } } o }
 
+// An eighth of a radian of stroke at a time, and never more of a turn than that. A limit on turning here once gave fast whirlers a free ride, and
+// evolution found it; steps four times longer than these still gave some swimmers 4% too much. tools/audit.mjs looks for such mistakes
 pub fn travel(c: &mut Cr, b: &Body, om: f32, g: f32, ticks: f32) {
     let w = if b.moves { om * c.tempo } else { 0. };
     if c.held { let t = b.at(c.ph, c.bias); let tq = t[10] * c.a.cos() - t[11] * c.a.sin(); c.a += (g * tq * t[9]).clamp(-0.05, 0.05) * ticks; c.ph = (c.ph + w * ticks) % (2. * PI); return }
-    let n = (w * ticks / 0.5).ceil().max(1.); let h = ticks / n;
+    let n = (w * ticks * 8. * b.whirl.max(1.)).ceil().max(1.); let h = ticks / n;
     for _ in 0..n as u32 {
         let t = b.at((c.ph + w * h / 2.) % (2. * PI), c.bias); let (co, si) = (c.a.cos(), c.a.sin());
         // weight pulls down (+y); in the body's own frame that is (sin a, cos a)
         let (gx, gy) = (g * b.weight * si, g * b.weight * co); let tq = g * (t[10] * co - t[11] * si);
-        let (vx, vy, om) = (w * t[0] + t[4] * gx + t[5] * gy + t[6] * tq, w * t[1] + t[5] * gx + t[7] * gy + t[8] * tq, w * t[2] + t[6] * gx + t[8] * gy + t[9] * tq); let turn = (om * h).clamp(-1., 1.);
+        let (vx, vy, om) = (w * t[0] + t[4] * gx + t[5] * gy + t[6] * tq, w * t[1] + t[5] * gx + t[7] * gy + t[8] * tq, w * t[2] + t[6] * gx + t[8] * gy + t[9] * tq); let turn = om * h;
         let am = c.a + turn / 2.; let (co, si) = (am.cos(), am.sin()); c.x += (vx * co - vy * si) * h; c.y += (vx * si + vy * co) * h; c.a += turn; c.ph = (c.ph + w * h) % (2. * PI);
     }
 }
