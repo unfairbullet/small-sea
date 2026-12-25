@@ -11,7 +11,7 @@
 </head>
 <body>
 <header id="stage">
-  <canvas id="sea" tabindex="0" aria-label="The living sea. Drag or use the arrow keys to look around, plus and minus to zoom. Click a creature, or press Enter for the one in the middle, to meet it. Escape closes its card."></canvas>
+  <canvas id="sea" tabindex="0" aria-label="The living sea. Drag or use the arrow keys to look around, plus and minus to zoom. Click a creature, or press Enter for the one in the middle, to meet it. Escape closes its card. With Stir on, dragging or the arrow keys push the water instead."></canvas>
   <div id="title"><h1>A small sea</h1><p>About three hundred copies of one green cell were dropped into empty water. Everything alive here descends from them, and nobody designed a single creature.</p></div>
   <p id="wait" role="status">Filling the sea…</p>
   <button id="tag" hidden></button>
@@ -22,6 +22,7 @@
       <div class="seg" role="group" aria-label="Speed"><button data-v="30">1×</button><button data-v="120">4×</button><button data-v="480">16×</button></div>
       <div class="seg" role="group" aria-label="Zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button></div>
       <button id="tour" aria-pressed="true">Wander</button>
+      <button id="stir" aria-pressed="false" title="Drag through the water to push what drifts in it">Stir</button>
       <canvas id="map" aria-hidden="true"></canvas>
       <p id="count"></p>
     </div>
@@ -41,6 +42,7 @@
   <section id="guide" class="band paper"><div class="in"><h2>Field guide</h2><p class="sub">Record holders from all ten seas, among bodies of four pieces or more whose species once numbered at least fifty. Each species is judged by its commonest body, and none is shown twice. They are printed the way Anna Atkins printed seaweeds in 1843: laid on paper that turns blue in the sun. Touch a plate and the specimen moves, if it had a stroke.</p><div id="plates"></div></div></section>
   <section id="ten" class="band blue"><div class="in"><h2>Ten seas, one set of rules</h2><p class="sub">Stephen Jay Gould asked whether life would turn out the same if its tape were played again. Here the tape can be replayed: same water, same first cell, different luck.</p><div id="marks"></div><div id="found"><p></p><p></p></div></div></section>
   <section id="teeth" class="band blue"><div class="in"><h2>Take away the teeth and nobody grows up</h2><p class="sub" id="teethsub"></p><p class="key"><b>Biting</b><b>Bites that pay nothing directly</b><b>No biting</b></p><div id="panels"></div><p id="teethend"></p></div></section>
+  <section id="stream" class="band blue"><div class="in"><h2></h2><p class="sub"></p><div class="pictures"></div><div class="doors" role="group" aria-label="Visit one of the ten seas with a stream"></div><div class="dots"></div><p class="end"></p></div></section>
   <section id="notes" class="band deep"><div class="in"><h2>What is real and what I made up</h2><div class="cols" id="cols"></div><p class="sub">The “I” on this page is Claude, an AI model made by Anthropic. I was given Christmas to make anything I liked, and this is what I made.</p></div></section>
 </main>
 <script type="module" src="src/main.js"></script>

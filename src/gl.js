@@ -18,12 +18,13 @@ void main(){vec2 p=cam.xy+u*cam.zw*vec2(1,-1);float x=p.x/${W}.;float b=texture(
 const SEG_V = `#version 300 es
 ${QUAD}layout(location=0) in vec4 a;layout(location=1) in vec4 b;uniform vec4 cam;uniform float px;out vec2 q;flat out float L,R,kind,hue,vig,seed,shade;flat out float thin;
 void main(){vec2 d=a.zw-a.xy;L=max(length(d),.01);d/=L;kind=mod(b.x,8.);hue=b.y;vig=b.z;seed=b.w;float k=kind;
- R=k<.5?1.05:k<1.5?clamp(L*.23,1.5,3.4):k<2.5?clamp(L*.24,1.6,3.2):k<3.5?clamp(L*.42,1.8,5.5):k<4.5?clamp(L*.26,1.7,3.4):1.2;thin=1.;float m=px*1.05;if(R<m){thin=R/m;R=m;}
+ R=k<.5?1.05:k<1.5?clamp(L*.23,1.5,3.4):k<2.5?clamp(L*.24,1.6,3.2):k<3.5?clamp(L*.42,1.8,5.5):k<4.5?clamp(L*.26,1.7,3.4):k<5.5?1.2:.42;thin=1.;float m=px*1.05;if(R<m){thin=R/m;R=m;}
  float pad=R*1.5+px*2.;vec2 c=Q[gl_VertexID];q=vec2(c.x>0.?L+pad:-pad,c.y*(R+pad*.75));vec2 p=a.xy+d*q.x+vec2(-d.y,d.x)*q.y;shade=b.x>7.5?1.:mix(.62,1.,exp(-max(p.y,0.)*.0022));vec2 v=(p-cam.xy)/cam.zw;gl_Position=vec4(v.x,-v.y,0,1);}`;
 const SEG_F = `#version 300 es
 precision highp float;in vec2 q;flat in float L,R,kind,hue,vig,seed,shade,thin;uniform float px,tm;out vec4 o;${HASH}
 vec3 hsv(float h){return .55+.45*cos(6.2832*(h+vec3(0,.33,.67)));}
 void main(){float t=clamp(q.x/L,0.,1.),y=q.y,x=q.x;float w=R;vec3 body,rim;float fill=.5;float d;
+ if(kind>5.5){float a=smoothstep(R*1.6,0.,length(vec2(x-t*L,y)))*sin(3.1416*clamp(t*.9+.05,0.,1.))*vig*thin;o=vec4(vec3(.80,.96,.90)*a*shade,a*.35);return;}
  if(kind<.5){w=R*(.8+.2*cos(t*6.283));d=length(vec2(x-t*L,y))-w;body=vec3(.62,.74,.70);rim=vec3(.90,.98,.94);fill=.34;}
  else if(kind<1.5){float s=sin(3.1416*clamp(t*.94+.03,0.,1.));w=R*(.28+.72*sqrt(s));d=length(vec2(x-t*L,y))-w;float cell=ns(vec2(x*.9+seed*40.,y*1.1));body=mix(vec3(.20,.46,.10),vec3(.62,.78,.20),cell);body=mix(body,vec3(.86,.90,.46),smoothstep(.45,0.,abs(y))*.5);rim=vec3(.72,.86,.46);fill=.88;}
  else if(kind<2.5){float open=.5+.5*sin(tm*3.+seed*30.);w=R*mix(.45,1.15,t*t);d=length(vec2(x-t*L,y))-w;float gape=length(vec2((x-L-R*.2)*.8,y))-R*(.55+.25*open);d=max(d,-gape);body=mix(vec3(.74,.22,.20),vec3(.96,.46,.34),t);rim=vec3(1.,.74,.62);fill=.80;float rays=smoothstep(.5,.0,abs(fract(atan(y,x-L)*2.2+.5)-.5))*smoothstep(R*2.1,R*1.1,length(vec2(x-L,y)))*step(L-R*.1,x);if(d>0.&&px<.55){o=vec4(rim*rays*.5,rays*.28)*shade;return;}}
@@ -40,8 +41,11 @@ export class View {
     const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; }, pr = (v, f) => { const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, v)); g.attachShader(p, sh(g.FRAGMENT_SHADER, f)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p)); const u = {}; for (let i = 0; i < g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i++) { const n = g.getActiveUniform(p, i).name; u[n] = g.getUniformLocation(p, n); } return { p, u }; };
     this.bg = pr(BG_V, BG_F); this.seg = pr(SEG_V, SEG_F); this.cap = small ? 4000 : 60000; this.buf = new Float32Array(this.cap * 8); this.vb = g.createBuffer(); this.va = g.createVertexArray(); this.none = g.createVertexArray(); g.bindVertexArray(this.va); g.bindBuffer(g.ARRAY_BUFFER, this.vb); g.bufferData(g.ARRAY_BUFFER, this.buf.byteLength, g.DYNAMIC_DRAW); for (let i = 0; i < 2; i++) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, 32, i * 16); g.vertexAttribDivisor(i, 1); }
     const tex = (w, h, f, d, wrap) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, f === g.RED ? g.R16F : g.RGBA8, w, h, 0, f, f === g.RED ? g.FLOAT : g.UNSIGNED_BYTE, d); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, wrap); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); return t; };
-    if (!small) { this.bed = tex(1024, 1, g.RED, Float32Array.from({ length: 1024 }, (_, i) => bedAt((i + .5) / 1024 * W) / H), g.REPEAT); this.fb = new Uint8Array(NX * NY * 4); this.fld = tex(NX, NY, g.RGBA, this.fb, g.REPEAT); } g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); this.n = 0;
+    if (!small) { this.bed = tex(1024, 1, g.RED, this.floor(), g.REPEAT); this.fb = new Uint8Array(NX * NY * 4); this.fld = tex(NX, NY, g.RGBA, this.fb, g.REPEAT); } g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); this.n = 0;
   }
+  floor() { return Float32Array.from({ length: 1024 }, (_, i) => bedAt((i + .5) / 1024 * W) / H); }
+  // another sea floor under the same view
+  land() { const g = this.g; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.bed); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, 1024, 1, g.RED, g.FLOAT, this.floor()); }
   size(w, h) { if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } }
   add(x0, y0, x1, y1, kind, hue, vig, seed) { if (this.n >= this.cap) return; const b = this.buf, i = this.n++ * 8; b[i] = x0; b[i + 1] = y0; b[i + 2] = x1; b[i + 3] = y1; b[i + 4] = kind; b[i + 5] = hue; b[i + 6] = vig; b[i + 7] = seed; }
   // cam: centre x, centre y, half width, half height, in sea units

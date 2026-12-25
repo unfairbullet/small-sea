@@ -27,6 +27,7 @@ Everything the page needs is in `index.html`, `style.css`, `src/` and `data/`. T
 | `tools/pack.mjs` | turns raw histories into `data/` |
 | `tools/audit.mjs` | replays the creatures' own movements with exact forces, to catch anyone exploiting a mistake |
 | `tools/found.mjs`, `tools/teeth.mjs`, `tools/split.mjs` | the findings in numbers; `tools/words.json` holds the sentences written from them |
+| `tools/stream.mjs`, `tools/guesses.md` | what the stream did, and what I had guessed before the histories were run |
 
 To remake the histories (each takes roughly five to twenty-two minutes with a dozen running at once):
 
@@ -36,7 +37,10 @@ rustc --edition 2021 -C opt-level=3 -C target-cpu=native -o build/run.exe sim/ru
 build/run.exe 1 160                    # seeds 1 to 10
 build/run.exe 1 160 bite=0 tag=101     # the same seeds without biting, tags 101 to 110
 build/run.exe 1 160 eff=0 meal=0 tag=201   # bites hurt but pay the biter nothing directly, tags 201 to 210
-node tools/pack.mjs 10                 # 10 is the sea shown first
+build/run.exe 1 160 land=1 stream=60 tag=401  # the other sea floor with a stream round it, tags 401 to 410
+build/run.exe 1 160 land=1 tag=501     # the other sea floor in still water, tags 501 to 510
+build/run.exe 1 160 stream=60 tag=601  # the first sea floor with the stream, tags 601 to 610
+node tools/pack.mjs 10 401             # the two seas shown at twelve moments: 10 comes first, 401 has the stream
 ```
 
 The same seed gives the same sea on the same build. Another compiler or processor may round differently, and then history takes another turn.

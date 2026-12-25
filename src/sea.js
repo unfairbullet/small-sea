@@ -25,16 +25,20 @@ export function travel(c, ticks, g = RULES.grav) {
 // The current, the jostling and the tuck under the surface come once a round, all at once. The picture spreads them out: every creature is drawn a little behind
 // where it is (ox, oy, oa) and glides there like a damped spring (vx, vy, va). Only the drawing uses these; the sea never reads them
 const GLIDE = 10; function glide(c, h) { const e = Math.exp(-h / GLIDE); let q = c.vx + c.ox / GLIDE; c.ox = (c.ox + q * h) * e; c.vx = (c.vx - q * h / GLIDE) * e; q = c.vy + c.oy / GLIDE; c.oy = (c.oy + q * h) * e; c.vy = (c.vy - q * h / GLIDE) * e; q = c.va + c.oa / GLIDE; c.oa = (c.oa + q * h) * e; c.va = (c.va - q * h / GLIDE) * e; }
+// A visitor's hand in the water. Each push carries whatever drifts near it and dies away; a creature that holds on to the rock stays. The long histories have no hands in them
+const HAND = 14; export const hands = (sea, x, y) => { let u = 0, v = 0; for (const q of sea.hands) { const dx = x - q.x, d = (dx - W * Math.round(dx / W)) ** 2 + (y - q.y) ** 2, w = d < 9 * q.r * q.r ? Math.exp(-d / (q.r * q.r)) * q.k : 0; u += q.u * w; v += q.v * w; } return [u, v]; };
 const REST = { ox: 0, oy: 0, oa: 0, vx: 0, vy: 0, va: 0 };
 export class Sea {
   constructor(shot, types, seed = 1) {
-    settle(shot.land, shot.stream); this.r = rng(seed); this.t = shot.t; this.due = 0; this.uid = { n: 1e9 }; this.types = types; this.n = Float64Array.from(shot.n, v => v / 10); this.d = Float64Array.from(shot.d, v => v / 10); this.light = new Float32Array(NC); this.leaf = new Float32Array(NC); this.scent = [new Float32Array(NC), new Float32Array(NC)]; this.head = new Int32Array(NC + 1); this.cap = 0; this.births = 0; this.deaths = 0; this.fresh = 0; this.events = [];
+    settle(shot.land, shot.stream); this.hands = []; this.r = rng(seed); this.t = shot.t; this.due = 0; this.uid = { n: 1e9 }; this.types = types; this.n = Float64Array.from(shot.n, v => v / 10); this.d = Float64Array.from(shot.d, v => v / 10); this.light = new Float32Array(NC); this.leaf = new Float32Array(NC); this.scent = [new Float32Array(NC), new Float32Array(NC)]; this.head = new Int32Array(NC + 1); this.cap = 0; this.births = 0; this.deaths = 0; this.fresh = 0; this.events = [];
     const vs = shot.genomes.map(([sp, g]) => { g = genome(g); return { g, b: new Body(g), sp, gen: 0 }; }); this.cr = shot.cr.map(([x, y, a, ph, r, k, age, bias = 0, tempo = 1, mem = 0], i) => ({ x, y, a, ph, r, v: vs[k], born: this.t - age, bias, turn: 0, tempo, mem, held: false, ate: [0, 0, 0, 0], id: i, flash: 0, gone: 0, old: true, ...REST })); this.ids = this.cr.length; this.live(true);
   }
   total() { let s = 0; for (let i = 0; i < NC; i++) s += this.n[i] + this.d[i]; for (const c of this.cr) s += c.r + c.v.b.mass; return s; }
   sun() { return RULES.light * (1 + RULES.season * Math.sin(this.t / YEAR * TAU)); }
+  // carry the water at (x, y), and r around it, some way along
+  push(x, y, dx, dy, r) { this.hands.push({ x, y, u: dx / HAND, v: dy / HAND, r, k: 1 }); if (this.hands.length > 40) this.hands.shift(); }
   // move everything by some ticks; every 8 ticks, a round of eating, breeding and dying
-  run(ticks) { while (ticks > 0) { const h = Math.min(ticks, BT - this.due); for (const c of this.cr) { travel(c, h); glide(c, h); } this.due += h; ticks -= h; this.t += h; if (this.due >= BT - 1e-9) { this.due = 0; this.live(); } } }
+  run(ticks) { while (ticks > 0) { const h = Math.min(ticks, BT - this.due); for (const c of this.cr) { travel(c, h); glide(c, h); if (this.hands.length && !c.held) { const [u, v] = hands(this, c.x, c.y); c.x += u * h; c.y = cl(c.y + v * h, 1.5, bed(c.x) - 1.5); } } if (this.hands.length) { const k = Math.exp(-h / HAND); for (const q of this.hands) q.k *= k; this.hands = this.hands.filter(q => q.k > .02); } this.due += h; ticks -= h; this.t += h; if (this.due >= BT - 1e-9) { this.due = 0; this.live(); } } }
   room(n) { if (n <= this.cap) return; this.cap = n * 2; this.sx = new Float32Array(this.cap * 5); this.own = new Int32Array(this.cap); this.kind = new Uint8Array(this.cap); this.cells = new Int32Array(this.cap); this.list = new Int32Array(this.cap); this.pack = new Float32Array(this.cap * 3); }
   live(first) {
     const R = RULES, r = this.r, cr = this.cr, nc = cr.length, dt = BT; let total = 0; for (const c of cr) total += c.v.b.segs.length; this.room(total);
