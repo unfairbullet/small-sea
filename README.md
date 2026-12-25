@@ -2,7 +2,7 @@
 
 About three hundred copies of one green cell are dropped into simulated water. They copy themselves, the copies are sometimes a little wrong, and everything else follows. Nobody designed the creatures, and there is no goal or score in the program.
 
-The page shows the living sea, its whole history, a family tree, a field guide of record holders printed like Anna Atkins's cyanotypes, ten replays with different luck, and an experiment: the same ten seas with biting switched off.
+The page shows the living sea, its whole history, a family tree, a field guide of record holders printed like Anna Atkins's cyanotypes, ten replays with different luck, and an experiment: the same ten seas with biting switched off, and again with bites that hurt but pay the biter nothing directly.
 
 ## Run it
 
@@ -19,13 +19,14 @@ Everything the page needs is in `index.html`, `style.css`, `src/` and `data/`. I
 | `sim/body.rs` | genomes, growth, and swimming at zero Reynolds number (resistive force theory for thin rods) |
 | `sim/sea.rs` | light, dissolved food, marine snow, currents, eating, breeding, dying, species |
 | `sim/run.rs` | runs one sea and records its census, species and snapshots |
-| `sim/test.rs` | physics tests: the scallop theorem, Purcell's three-link swimmer, sinking rods and more |
+| `sim/test.rs` | physics tests: the scallop theorem, Purcell's three-link swimmer, sinking rods, and no free rides |
 | `sim/dump.rs`, `tools/check.mjs` | check that the page's JavaScript obeys the same rules |
 | `src/body.js`, `src/sea.js` | the same rules again, for the sea that goes on living in the browser |
 | `src/gl.js`, `src/stage.js` | drawing the water and the creatures, camera, creature card |
 | `src/museum.js`, `src/plate.js`, `src/names.js` | history, family tree, plates, replays, invented Latin |
 | `tools/pack.mjs` | turns raw histories into `data/` |
-| `tools/found.mjs`, `tools/teeth.mjs` | the findings in numbers; `tools/words.json` holds the sentences written from them |
+| `tools/audit.mjs` | replays the creatures' own movements with exact forces, to catch anyone exploiting a mistake |
+| `tools/found.mjs`, `tools/teeth.mjs`, `tools/split.mjs` | the findings in numbers; `tools/words.json` holds the sentences written from them |
 
 To remake the histories (each takes roughly five to twelve minutes with a dozen running at once):
 
@@ -40,6 +41,10 @@ node tools/pack.mjs 7                  # 7 is the sea shown first
 
 The same seed gives the same sea on the same build. Another compiler or processor may round differently, and then history takes another turn.
 
+## Evolution finds the bugs
+
+An early version limited how far a body could turn in one step. Creatures evolved to whirl fast enough to hit the limit and were carried along for free. Another line lived off steering bends that the water did not push back on. Both are fixed, every history was run again, and `tools/audit.mjs` now looks for more: it lets the creatures of a snapshot live for a while, writes down how each one moved, and plays the same movements back with the exact forces.
+
 ## Tests
 
 ```
@@ -48,4 +53,5 @@ rustc --edition 2021 -O -o build/test.exe sim/test.rs && build/test.exe
 rustc --edition 2021 -O -o build/dump.exe sim/dump.rs && build/dump.exe > build/dump.json
 node tools/check.mjs bodies
 node tools/check.mjs run 7 100         # compares with build/sea7.json, if you have remade it
+node tools/audit.mjs 7 160             # is anybody cheating?
 ```

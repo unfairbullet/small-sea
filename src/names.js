@@ -1,15 +1,15 @@
 // What a body looks like in words, and a Latin-ish name made from it. Every name is worked out from measurements
-import { Body, distance, pose, MAXSEG, TISSUE, LEAF, MOUTH, FLOAT, SHELL, HOLD, TAU } from './body.js';
+import { Body, distance, pose, MAXSEG, TISSUE, LEAF, MOUTH, FLOAT, SHELL, HOLD, FAR, SPAN, TAU } from './body.js';
 export const KIND = ['stalk', 'leaf', 'mouth', 'float', 'shell', 'holdfast'];
 const T = new Float64Array(MAXSEG * 6), span = b => { pose(b.segs, 0, 0, T); let d = 1; const n = b.segs.length * 2, at = i => (i >> 1) * 6 + (i & 1) * 2; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) d = Math.max(d, Math.hypot(T[at(i)] - T[at(j)], T[at(i) + 1] - T[at(j) + 1])); return d; }; // from tip to tip
 export function look(g, b = new Body(g)) {
   const n = [0, 0, 0, 0, 0, 0], len = [0, 0, 0, 0, 0, 0]; let curl = 0, deep = 0; const depth = [];
   b.segs.forEach((s, i) => { n[s.kind]++; len[s.kind] += s.len; depth[i] = s.par < 0 ? 1 : depth[s.par] + 1; deep = Math.max(deep, depth[i]); curl += Math.abs(s.rest); });
   const kids = b.segs.map(() => 0); b.segs.forEach(s => s.par >= 0 && kids[s.par]++);
-  return { n, len, segs: b.segs.length, length: b.length, tips: kids.filter(k => !k).length, chain: deep, curl: curl / b.segs.length, pair: g.g.some((q, i) => i && q.mirror), swim: b.speed / TAU * g.om, get stride() { return b.speed / span(b); }, steers: b.steers, animal: !n[LEAF] && n[MOUTH] > 0, hue: g.hue, mass: b.mass };
+  return { n, len, segs: b.segs.length, length: b.length, tips: kids.filter(k => !k).length, chain: deep, curl: curl / b.segs.length, pair: g.g.some((q, i) => i && q.mirror), swim: b.swims, /* how far it can get in 24 days */ get stride() { return b.stride / span(b); }, circles: b.moves && b.swims < .5 * b.stride * SPAN * g.om / TAU, steers: b.steers, animal: !n[LEAF] && n[MOUTH] > 0, hue: g.hue, mass: b.mass };
 }
 const HEAD = [['Hyal', 'Somat', 'Caul', 'Axi', 'Stel'], ['Phyll', 'Chlor', 'Thall', 'Frond', 'Prasin', 'Heli'], ['Stomat', 'Gnath', 'Odont', 'Phag', 'Labr', 'Trogl'], ['Phys', 'Cyst', 'Pneumat', 'Ampull', 'Bull', 'Aer'], ['Ostrac', 'Conch', 'Loric', 'Theca', 'Placo', 'Testul'], ['Rhiz', 'Hapt', 'Ancor', 'Pel', 'Bath', 'Lith']];
-const tails = l => l.segs <= 2 ? ['omonas', 'ella', 'ina'] : l.swim > .05 ? ['onais', 'onereis', 'oplana'] : l.pair && l.tips >= 6 ? ['oclada', 'actis', 'opteris'] : l.pair ? ['optera', 'opteryx', 'opsis'] : l.curl > .7 ? ['ospira', 'ogyra'] : l.chain >= 6 ? ['othrix', 'oseris', 'oseta'] : ['ophora', 'omorpha', 'aria', 'idia'];
+const tails = l => l.segs <= 2 ? ['omonas', 'ella', 'ina'] : l.swim >= FAR ? ['onais', 'onereis', 'oplana'] : l.pair && l.tips >= 6 ? ['oclada', 'actis', 'opteris'] : l.pair ? ['optera', 'opteryx', 'opsis'] : l.curl > .7 ? ['ospira', 'ogyra'] : l.chain >= 6 ? ['othrix', 'oseris', 'oseta'] : ['ophora', 'omorpha', 'aria', 'idia'];
 const join = (a, b) => (/[aeio]$/.test(a) && /^[aeio]/.test(b) ? a.slice(0, -1) : a) + b;
 export class Namer {
   constructor() { this.genera = new Map(); this.taken = new Set(); this.used = new Map(); this.names = new Map(); }
@@ -29,7 +29,7 @@ export class Namer {
     if (!u) add(9, 'prima'); else {
       if (d(MOUTH)) add(9, 'vorax', 'edax', 'dentata'); if (d(SHELL)) add(8, 'testata', 'armata', 'loricata'); if (d(FLOAT)) add(8, 'inflata', 'bullosa', 'levis'); if (d(HOLD)) add(8, 'radicans', 'tenax', 'haerens'); if (d(LEAF)) add(9, 'foliosa', 'frondosa', 'virens'); if (d(TISSUE)) add(6, 'caulescens', 'pedunculata');
       if (lost(MOUTH)) add(7, 'inermis', 'innocens'); if (lost(SHELL)) add(7, 'nuda', 'mollis'); if (lost(FLOAT)) add(7, 'gravis', 'demersa'); if (lost(HOLD)) add(7, 'libera', 'vaga'); if (lost(LEAF)) add(9, 'efoliata', 'pallida', 'avida');
-      if (l.swim > .05 && u.swim <= .05) add(9, 'natans', 'agilis', 'errans'); if (l.swim > u.swim * 1.4 && u.swim > .05) add(6, 'velox', 'celer', 'fugax'); if (l.swim < .03 && u.swim > .06) add(7, 'quieta', 'sedentaria', 'lenta');
+      if (l.swim >= FAR && u.swim < FAR) add(9, 'natans', 'agilis', 'errans'); if (l.swim > u.swim * 1.4 && u.swim >= FAR) add(6, 'velox', 'celer', 'fugax'); if (l.swim < FAR * .6 && u.swim > FAR * 1.2) add(7, 'quieta', 'sedentaria', 'lenta');
       if (l.steers && !u.steers) add(7, 'sagax', 'curiosa', 'attenta'); if (l.pair && !u.pair) add(6, 'gemina', 'bifida', 'bipennis'); if (l.segs > u.segs * 1.35) add(5, 'maior', 'multiplex', 'procera', 'amplior', 'gigantea'); if (l.segs < u.segs / 1.35) add(5, 'minor', 'reducta', 'simplex', 'nana', 'brevis'); if (l.curl > u.curl * 1.5 && l.curl > .3) add(4, 'spiralis', 'contorta', 'flexuosa');
       if (l.length > u.length * 1.2) add(3, 'longior', 'elongata', 'protensa'); if (l.length < u.length / 1.2) add(3, 'brevior', 'compacta', 'parvula'); const h = Math.abs(l.hue - u.hue); if (Math.min(h, 1 - h) > .06) add(3.5, ...[['rubra', 'coccinea'], ['aurea', 'flava'], ['viridis', 'smaragdina'], ['caerulea', 'cyanea'], ['violacea', 'purpurea'], ['rosea', 'incarnata']][Math.floor((l.hue + 1 / 12) % 1 * 6)]);
     }
