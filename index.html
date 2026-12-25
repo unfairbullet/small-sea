@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>A small sea</title>
-<meta name="claude:search" content="A living, evolving sea in the browser: one green cell was dropped into simulated water and everything else descends from it. Watch creatures swim, eat and breed, click one to see its ancestry, travel through time, and browse the history, family tree, cyanotype field guide and ten replays of evolution. An artificial life simulation and natural history museum in Prussian blue and sea green.">
+<meta name="claude:search" content="A living, evolving sea in the browser: one kind of green cell was dropped into simulated water and everything else descends from it. Watch creatures swim, eat and breed, click one to see its ancestry, travel through time, and browse the history, family tree, cyanotype field guide and ten replays of evolution. An artificial life simulation and natural history museum in Prussian blue and sea green.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital@0;1&display=swap">
@@ -12,7 +12,7 @@
 <body>
 <header id="stage">
   <canvas id="sea" tabindex="0" aria-label="The living sea. Drag to look around, click a creature to meet it."></canvas>
-  <div id="title"><h1>A small sea</h1><p>One green cell was dropped into empty water. Everything alive here descends from it, and nobody designed a single creature.</p></div>
+  <div id="title"><h1>A small sea</h1><p>Three hundred copies of one green cell were dropped into empty water. Everything alive here descends from them, and nobody designed a single creature.</p></div>
   <p id="wait" role="status">Filling the sea…</p>
   <button id="tag" hidden></button>
   <aside id="card" hidden aria-live="polite"></aside>
@@ -34,13 +34,13 @@
     <div><p>The rules cover how thin bodies push through thick water, how light fades with depth, and what it costs to stay alive. A creature that gathers enough food makes a copy of itself, and the copy is sometimes a little wrong. That is all. There is no goal, no score, and no picture of a fish anywhere in the program.</p>
     <p id="lead"></p></div></div></section>
   <section id="history" class="band blue"><div class="in">
-    <h2>The whole history at once</h2><p class="sub">Each band is a species, and its thickness is its share of the sea. New species open inside the one they came from. <b class="hot">Coral</b> bands are animals: bodies with a mouth and no leaves.</p></div>
+    <h2>The whole history at once</h2><p class="sub">Each band is a species, and its thickness is its share of the sea. New species open inside the one they came from, and the rarest are counted with their parents. <b class="hot">Coral</b> bands are animals: bodies with a mouth and no leaves.</p></div>
     <div class="wide" id="river"><canvas aria-label="Shares of every common species through time"></canvas><div id="tip" hidden></div></div></section>
   <section id="family" class="band blue"><div class="in"><h2>One family</h2><p class="sub">The commonest species alive at the end, some that died out (†), and where their lines parted. Follow any two back and they meet.<span class="drag"> Drag the tree sideways to travel back to the first cell.</span></p></div>
     <div class="wide scroll"><canvas id="tree" aria-label="Family tree with portraits"></canvas></div></section>
-  <section id="guide" class="band paper"><div class="in"><h2>Field guide</h2><p class="sub">Record holders from all ten seas, printed the way Anna Atkins printed seaweeds in 1843: laid on blue paper in the sun. Touch a plate and the specimen swims.</p><div id="plates"></div></div></section>
-  <section id="ten" class="band blue"><div class="in"><h2>Ten seas, one set of rules</h2><p class="sub">Stephen Jay Gould asked whether life would turn out the same if its tape were played again. Here the tape can be replayed: same water, same first cell, different luck.</p><div id="marks"></div><p id="found"></p></div></section>
-  <section id="teeth" class="band blue"><div class="in"><h2>Take away the teeth and nobody grows up</h2><p class="sub" id="teethsub"></p><div id="panels"></div><p id="teethend"></p></div></section>
+  <section id="guide" class="band paper"><div class="in"><h2>Field guide</h2><p class="sub">Record holders from all ten seas, among bodies of four pieces or more whose species once numbered at least fifty. They are printed the way Anna Atkins printed seaweeds in 1843: laid on blue paper in the sun. Touch a plate and the specimen moves.</p><div id="plates"></div></div></section>
+  <section id="ten" class="band blue"><div class="in"><h2>Ten seas, one set of rules</h2><p class="sub">Stephen Jay Gould asked whether life would turn out the same if its tape were played again. Here the tape can be replayed: same water, same first cell, different luck.</p><div id="marks"></div><div id="found"><p></p><p></p></div></div></section>
+  <section id="teeth" class="band blue"><div class="in"><h2>Take away the teeth and nobody grows up</h2><p class="sub" id="teethsub"></p><p class="key"><b>Biting</b><b>Bites that feed nobody</b><b>No biting</b></p><div id="panels"></div><p id="teethend"></p></div></section>
   <section id="notes" class="band deep"><div class="in"><h2>What is real and what I made up</h2><div class="cols" id="cols"></div></div></section>
 </main>
 <script type="module" src="src/main.js"></script>

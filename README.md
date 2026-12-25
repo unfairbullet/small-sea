@@ -1,6 +1,6 @@
 # A small sea
 
-One green cell is dropped into simulated water. It copies itself, the copies are sometimes a little wrong, and everything else follows. Nobody designed the creatures, and there is no goal or score in the program.
+Three hundred copies of one green cell are dropped into simulated water. They copy themselves, the copies are sometimes a little wrong, and everything else follows. Nobody designed the creatures, and there is no goal or score in the program.
 
 The page shows the living sea, its whole history, a family tree, a field guide of record holders printed like Anna Atkins's cyanotypes, ten replays with different luck, and an experiment: the same ten seas with biting switched off.
 
@@ -34,7 +34,7 @@ rustc --edition 2021 -C opt-level=3 -C target-cpu=native -o build/run.exe sim/ru
 build/run.exe 1 160                    # seeds 1 to 10
 build/run.exe 1 160 bite=0 tag=101     # the same seeds without biting, tags 101 to 110
 build/run.exe 1 160 eff=0 meal=0 tag=201   # bites that hurt but feed nobody, tags 201 to 210
-node tools/pack.mjs 1                  # 1 is the sea shown first
+node tools/pack.mjs 7                  # 7 is the sea shown first
 ```
 
 The same seed gives the same sea on the same build. Another compiler or processor may round differently, and then history takes another turn.
