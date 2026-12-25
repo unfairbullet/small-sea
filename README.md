@@ -28,7 +28,7 @@ Everything the page needs is in `index.html`, `style.css`, `src/` and `data/`. I
 | `tools/audit.mjs` | replays the creatures' own movements with exact forces, to catch anyone exploiting a mistake |
 | `tools/found.mjs`, `tools/teeth.mjs`, `tools/split.mjs` | the findings in numbers; `tools/words.json` holds the sentences written from them |
 
-To remake the histories (each takes roughly five to twelve minutes with a dozen running at once):
+To remake the histories (each takes roughly five to twenty-two minutes with a dozen running at once):
 
 ```
 mkdir build
@@ -36,7 +36,7 @@ rustc --edition 2021 -C opt-level=3 -C target-cpu=native -o build/run.exe sim/ru
 build/run.exe 1 160                    # seeds 1 to 10
 build/run.exe 1 160 bite=0 tag=101     # the same seeds without biting, tags 101 to 110
 build/run.exe 1 160 eff=0 meal=0 tag=201   # bites hurt but pay the biter nothing directly, tags 201 to 210
-node tools/pack.mjs 7                  # 7 is the sea shown first
+node tools/pack.mjs 10                 # 10 is the sea shown first
 ```
 
 The same seed gives the same sea on the same build. Another compiler or processor may round differently, and then history takes another turn.
@@ -52,6 +52,6 @@ mkdir build                            # if it is not there yet
 rustc --edition 2021 -O -o build/test.exe sim/test.rs && build/test.exe
 rustc --edition 2021 -O -o build/dump.exe sim/dump.rs && build/dump.exe > build/dump.json
 node tools/check.mjs bodies
-node tools/check.mjs run 7 100         # compares with build/sea7.json, if you have remade it
-node tools/audit.mjs 7 160             # is anybody cheating?
+node tools/check.mjs run 10 100        # compares with build/sea10.json, if you have remade it
+node tools/audit.mjs 10 160            # is anybody cheating?
 ```

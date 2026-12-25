@@ -41,7 +41,7 @@ export function plates(list) {
     new ResizeObserver(draw).observe(cv); const run = () => { if (!on) { raf = 0; return; } ph = (ph + Math.min(.12, G.om * .5)) % TAU; draw(); raf = requestAnimationFrame(run); }; const go = v => { on = v && b.moves; if (on && !raf) run(); }; const drift = matchMedia('(hover:none)').matches && !still; f.onpointerenter = e => { if (e.pointerType !== 'touch') go(true); }; f.onpointerleave = e => { if (e.pointerType !== 'touch') go(false); }; f.onpointerup = e => { if (e.pointerType === 'touch') go(!still || !on); }; /* a tap, not a finger that scrolls */ new IntersectionObserver(e => { const v = e.at(-1).intersectionRatio; if (!v) go(false); else if (drift) go(v >= .7); }, { threshold: [0, .7] }).observe(cv); });
 }
 // ---- ten seas
-const WORD = { animal: 'animal', hunt: 'hunter', pair: 'two sides', steer: 'steering', swim: 'swimming', shell: 'shell', float: 'float', hold: 'holdfast', big: '20 pieces' };
+const WORD = { animal: 'animal', hunt: 'hunter', pair: 'two sides', swim: 'swimming', shell: 'shell', float: 'float', hold: 'holdfast', big: '20 pieces' };
 export function ten(seas) {
   const top = Math.max(...seas.map(s => s.years)), el = $('#marks'); el.innerHTML = '<div class="axis"><div></div></div>' + seas.map((s, i) => `<div class="sea"><button data-i="${i}">Visit ${s.seed}</button><div class="lane"></div><canvas></canvas><small><span class="name"></span></small></div>`).join('');
   const rows = [...el.querySelectorAll('.sea')], X = y => Math.log1p(y * 3) / Math.log1p(top * 3);
