@@ -12,7 +12,7 @@
 <body>
 <header id="stage">
   <canvas id="sea" tabindex="0" aria-label="The living sea. Drag to look around, click a creature to meet it."></canvas>
-  <div id="title"><h1>A small sea</h1><p>Three hundred copies of one green cell were dropped into empty water. Everything alive here descends from them, and nobody designed a single creature.</p></div>
+  <div id="title"><h1>A small sea</h1><p>About three hundred copies of one green cell were dropped into empty water. Everything alive here descends from them, and nobody designed a single creature.</p></div>
   <p id="wait" role="status">Filling the sea…</p>
   <button id="tag" hidden></button>
   <aside id="card" hidden aria-live="polite"></aside>
@@ -36,11 +36,11 @@
   <section id="history" class="band blue"><div class="in">
     <h2>The whole history at once</h2><p class="sub">Each band is a species, and its thickness is its share of the sea. New species open inside the one they came from, and the rarest are counted with their parents. <b class="hot">Coral</b> bands are animals: bodies with a mouth and no leaves.</p></div>
     <div class="wide" id="river"><canvas aria-label="Shares of every common species through time"></canvas><div id="tip" hidden></div></div></section>
-  <section id="family" class="band blue"><div class="in"><h2>One family</h2><p class="sub">The commonest species alive at the end, some that died out (†), and where their lines parted. Follow any two back and they meet.<span class="drag"> Drag the tree sideways to travel back to the first cell.</span></p></div>
+  <section id="family" class="band blue"><div class="in"><h2>One family</h2><p class="sub">The commonest species alive at the end, some that died out (†), and where their lines parted. Follow any two back and they meet.<span class="drag"> Drag the tree sideways to travel on to today.</span></p></div>
     <div class="wide scroll"><canvas id="tree" aria-label="Family tree with portraits"></canvas></div></section>
-  <section id="guide" class="band paper"><div class="in"><h2>Field guide</h2><p class="sub">Record holders from all ten seas, among bodies of four pieces or more whose species once numbered at least fifty. They are printed the way Anna Atkins printed seaweeds in 1843: laid on blue paper in the sun. Touch a plate and the specimen moves.</p><div id="plates"></div></div></section>
+  <section id="guide" class="band paper"><div class="in"><h2>Field guide</h2><p class="sub">Record holders from all ten seas, among bodies of four pieces or more whose species once numbered at least fifty. They are printed the way Anna Atkins printed seaweeds in 1843: laid on paper that turns blue in the sun. Touch a plate and the specimen moves.</p><div id="plates"></div></div></section>
   <section id="ten" class="band blue"><div class="in"><h2>Ten seas, one set of rules</h2><p class="sub">Stephen Jay Gould asked whether life would turn out the same if its tape were played again. Here the tape can be replayed: same water, same first cell, different luck.</p><div id="marks"></div><div id="found"><p></p><p></p></div></div></section>
-  <section id="teeth" class="band blue"><div class="in"><h2>Take away the teeth and nobody grows up</h2><p class="sub" id="teethsub"></p><p class="key"><b>Biting</b><b>Bites that feed nobody</b><b>No biting</b></p><div id="panels"></div><p id="teethend"></p></div></section>
+  <section id="teeth" class="band blue"><div class="in"><h2>Take away the teeth and nobody grows up</h2><p class="sub" id="teethsub"></p><p class="key"><b>Biting</b><b>Bites that pay nothing directly</b><b>No biting</b></p><div id="panels"></div><p id="teethend"></p></div></section>
   <section id="notes" class="band deep"><div class="in"><h2>What is real and what I made up</h2><div class="cols" id="cols"></div></div></section>
 </main>
 <script type="module" src="src/main.js"></script>

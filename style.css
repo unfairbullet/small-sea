@@ -19,6 +19,7 @@ a{color:inherit}
 #sea{z-index:-2}#stage::after{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:min(46vh,380px);background:linear-gradient(#0a2f3ae0,#0a2f3a9c 42%,#0a2f3a40 74%,transparent);pointer-events:none;opacity:var(--dusk,0)}
 #title p{margin-top:12px;font-size:18px;line-height:1.45}
 #title.off{opacity:0}
+#sea:focus-visible{outline-offset:-5px}
 #wait{position:absolute;inset:auto 0 45%;text-align:center;font-size:19px;padding:0 24px;text-wrap:balance}#stage.blind #deck{display:none}
 #tag{position:absolute;left:0;top:0;min-height:0;padding:7px 11px 8px;background:#06232bb8;font:italic 15px/1.2 var(--cas);white-space:nowrap;will-change:transform}
 #deck{position:absolute;inset:auto 0 0;padding:34px max(4vw,16px) 14px;background:linear-gradient(#04182000,#041820d9 45%)}

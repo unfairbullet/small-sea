@@ -1,11 +1,12 @@
 // What a body looks like in words, and a Latin-ish name made from it. Every name is worked out from measurements
-import { Body, distance, TISSUE, LEAF, MOUTH, FLOAT, SHELL, HOLD, TAU } from './body.js';
+import { Body, distance, pose, MAXSEG, TISSUE, LEAF, MOUTH, FLOAT, SHELL, HOLD, TAU } from './body.js';
 export const KIND = ['stalk', 'leaf', 'mouth', 'float', 'shell', 'holdfast'];
+const T = new Float64Array(MAXSEG * 6), span = b => { pose(b.segs, 0, 0, T); let d = 1; const n = b.segs.length * 2, at = i => (i >> 1) * 6 + (i & 1) * 2; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) d = Math.max(d, Math.hypot(T[at(i)] - T[at(j)], T[at(i) + 1] - T[at(j) + 1])); return d; }; // from tip to tip
 export function look(g, b = new Body(g)) {
   const n = [0, 0, 0, 0, 0, 0], len = [0, 0, 0, 0, 0, 0]; let curl = 0, deep = 0; const depth = [];
   b.segs.forEach((s, i) => { n[s.kind]++; len[s.kind] += s.len; depth[i] = s.par < 0 ? 1 : depth[s.par] + 1; deep = Math.max(deep, depth[i]); curl += Math.abs(s.rest); });
   const kids = b.segs.map(() => 0); b.segs.forEach(s => s.par >= 0 && kids[s.par]++);
-  return { n, len, segs: b.segs.length, length: b.length, tips: kids.filter(k => !k).length, chain: deep, curl: curl / b.segs.length, pair: g.g.some((q, i) => i && q.mirror), swim: b.speed / TAU * g.om, stride: b.speed / Math.max(1, b.reach), steers: b.steers, animal: !n[LEAF] && n[MOUTH] > 0, hue: g.hue, mass: b.mass };
+  return { n, len, segs: b.segs.length, length: b.length, tips: kids.filter(k => !k).length, chain: deep, curl: curl / b.segs.length, pair: g.g.some((q, i) => i && q.mirror), swim: b.speed / TAU * g.om, get stride() { return b.speed / span(b); }, steers: b.steers, animal: !n[LEAF] && n[MOUTH] > 0, hue: g.hue, mass: b.mass };
 }
 const HEAD = [['Hyal', 'Somat', 'Caul', 'Axi', 'Stel'], ['Phyll', 'Chlor', 'Thall', 'Frond', 'Prasin', 'Heli'], ['Stomat', 'Gnath', 'Odont', 'Phag', 'Labr', 'Trogl'], ['Phys', 'Cyst', 'Pneumat', 'Ampull', 'Bull', 'Aer'], ['Ostrac', 'Conch', 'Loric', 'Theca', 'Placo', 'Testul'], ['Rhiz', 'Hapt', 'Ancor', 'Pel', 'Bath', 'Lith']];
 const tails = l => l.segs <= 2 ? ['omonas', 'ella', 'ina'] : l.swim > .05 ? ['onais', 'onereis', 'oplana'] : l.pair && l.tips >= 6 ? ['oclada', 'actis', 'opteris'] : l.pair ? ['optera', 'opteryx', 'opsis'] : l.curl > .7 ? ['ospira', 'ogyra'] : l.chain >= 6 ? ['othrix', 'oseris', 'oseta'] : ['ophora', 'omorpha', 'aria', 'idia'];
