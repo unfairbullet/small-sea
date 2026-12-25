@@ -39,6 +39,8 @@ fn main() {
     // steering bends the body, and the water pushes back on that too. A single hinge has one way to move, so flapping and steering together still get it nowhere
     let mut g = chain(2, 24., 1.3, 0.); g.om = 0.395; g.g[0].steer = -0.8; g.g[0].sb = 3.; let b = Body::new(&g); let mut c = cr(); let up = |c: &Cr| { let mut tmp = vec![]; pose(&b.segs, c.ph, c.bias, &mut tmp); -3. * tmp.iter().map(|q| (q[4] + c.a).sin()).sum::<f32>() };
     let (x0, y0) = (c.x, c.y); for _ in 0..400 { c.turn = (up(&c).tanh() - c.bias) / 16.; travel(&mut c, &b, g.om, 0., 8.) } let d = (c.x - x0).hypot(c.y - y0); t("a hinge that flaps and steers cannot swim either", b.steers && d < 24., format!("{d:.1} units in 3200 ticks, body 48"));
+    // a steering gene that is almost nothing still gets a proper table (this once crashed two of the long histories)
+    let mut g = chain(3, 8., 0.4, 0.5); g.g[0].steer = 1e-6; g.g[0].sb = 1.; let b = Body::new(&g); t("a body that hardly bends still works", b.steers && b.nb == 3 && b.table.iter().all(|v| v.is_finite()) && b.effort(0.2, 0.3, 0.05).is_finite(), format!("{} columns", b.nb));
     // bending there and back brings a body home, whatever its shape, and steering swimmers follow the exact path too
     let (mut home, mut gap, mut most, mut all, mut real, mut count, mut curl) = (0f32, 0f64, 0f64, 0f64, 0f64, 0, 0f32); while count < 150 { let mut g = first_cell(); for _ in 0..60 { g = g.mutate(&mut r, &mut uid) } let b = Body::new(&g); if !b.moves || !b.steers || b.curl < 0.5 { continue } count += 1; curl = curl.max(b.curl);
         let mut c = cr(); c.tempo = 0.; for s in [1., -1., 1., -1.] { c.turn = s / 16.; travel(&mut c, &b, g.om, 0., 8.) } home = home.max(c.x.hypot(c.y) / b.length);
