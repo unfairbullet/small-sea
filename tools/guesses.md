@@ -45,3 +45,5 @@ I have seen only ten years of seed 6 in two of them. The measures are the same a
 3. **No clear difference in swimming.** I guessed fewer before, and that was not supported.
 4. **A more recent common ancestor with the stream** in the bowl. No clear difference at the mountain.
 5. **More animals with the stream.** It was so before, and I do not know why.
+
+The biting experiment is grown again under strict rules as well, for the same ten seeds: with biting (1001 to 1010, the same as above), without (2001 to 2010) and with bites that pay the biter nothing directly (2201 to 2210). Counting only pieces with a place of their own, the old seas had 5.1 pieces to a body with biting, 2.5 without and 4.9 with bites that pay nothing. I expect larger bodies with biting than without, and no clear difference between the two kinds of biting.
