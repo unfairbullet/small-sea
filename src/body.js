@@ -40,6 +40,11 @@ export function grow(o) {
 export function pose(s, ph, bias, out) {
   for (let i = 0, o = 0; i < s.length; i++, o += 6) { const q = s[i]; let x = 0, y = 0, a = 0, w = 0; if (q.par >= 0) { const p = q.par * 6; x = out[p + 2]; y = out[p + 3]; a = out[p + 4]; w = out[p + 5]; } const t = ph + q.ph; a += q.rest + q.amp * Math.sin(t) + bias * q.steer; w += q.amp * Math.cos(t); out[o] = x; out[o + 1] = y; out[o + 2] = x + q.len * Math.cos(a); out[o + 3] = y + q.len * Math.sin(a); out[o + 4] = a; out[o + 5] = w; }
 }
+// how much of each part has a place of its own: 0 where it lies along an earlier part of the same body, 1 where it is APART or more to the side of all of them
+const APART = 1.5; export function room(s, moves) {
+  const n = moves ? 4 : 1, o = new Float32Array(s.length); for (let t = 0; t < n; t++) { pose(s, t * PI / 2 + .3, 0, T); for (let i = 0; i < s.length; i++) { const p = i * 6; for (let q = 0; q < 4; q++) { const h = (q + .5) / 4, x = T[p] + (T[p + 2] - T[p]) * h, y = T[p + 1] + (T[p + 3] - T[p + 1]) * h; let m = 1;
+    for (let k = 0; k < i; k++) { const e = k * 6, ux = T[e + 2] - T[e], uy = T[e + 3] - T[e + 1], l = s[k].len, dx = x - T[e], dy = y - T[e + 1], along = (dx * ux + dy * uy) / (l * l); if (along > 0 && along < 1) m = Math.min(m, abs(dx * uy - dy * ux) / l / APART); } o[i] += m / (4 * n); } } } return o;
+}
 const T = new Float64Array(MAXSEG * 6), U = new Float64Array(MAXSEG * 15);
 // Slender rods in water with no inertia: the forces must cancel, and that fixes the velocity. Once for the stroke, per unit of phase, and once for bending to steer, per unit of bias.
 // out: 0-2 velocity and turning of the stroke, 3 its power, 4-9 mobility, 10-11 centre of weight, 12-14 velocity and turning of the bend, 15 its power
@@ -63,6 +68,7 @@ export class Body {
     // how far it reaches, for framing
     pose(s, 0, 0, T); let r = 0; for (let i = 0; i < s.length; i++) r = Math.max(r, Math.hypot(T[i * 6 + 2], T[i * 6 + 3])); this.reach = Math.max(r, s[0].len);
   }
+  get room() { return this.own ??= room(this.segs, this.moves); }
   bent(b) { return this.nb > 1 ? b / (this.nb - 1) * 2 - 1 : 0; }
   // One full stroke at one degree of bending is a small turn and a small shift, and repeating it carries the body round a circle or along a line. How far does its middle get in 800 ticks?
   stroke(b, om) {

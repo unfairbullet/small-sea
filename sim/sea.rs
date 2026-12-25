@@ -84,7 +84,7 @@ impl Sea {
         self.water();
     }
     // Strict rules: rock is solid. The deepest end of a part that is inside it (a holdfast may be) is pushed out, square to the face, and the whole body answers as a stiff body in thick water does; one that holds on turns about its root
-    fn solid(&mut self) {
+    pub fn solid(&mut self) {
         let f = |x: f32| self.fine[(x.rem_euclid(W) as usize).min(W as usize - 1)] - 1.;
         for k in 0..self.cr.len() { let b = self.va[self.cr[k].v as usize].b.clone(); let c = &mut self.cr[k]; if c.y + b.length < self.crest - 1. { continue } if b.still.is_empty() { pose(&b.segs, c.ph, c.bias, &mut self.tmp) } let body = if b.still.is_empty() { &self.tmp } else { &b.still }; let mut t: Option<[f32; NT]> = None;
             for _ in 0..12 { let (si, co) = sc(c.a); let mut w = (c.y - f(c.x), 0f32, 0f32); for (j, p) in body.iter().enumerate() { if b.segs[j].kind == HOLD { continue } let (rx, ry) = (p[2] * co - p[3] * si, p[2] * si + p[3] * co); let d = c.y + ry - f(c.x + rx); if d > w.0 { w = (d, rx, ry) } } if w.0 <= 0. { break }
