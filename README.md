@@ -2,7 +2,7 @@
 
 About three hundred copies of one green cell are dropped into simulated water. They copy themselves, the copies are sometimes a little wrong, and everything else follows. Nobody designed the creatures, and there is no goal or score in the program.
 
-The page shows the living sea, its whole history, a family tree, a field guide of record holders printed like Anna Atkins's cyanotypes, ten replays with different luck, and an experiment: the same ten seas with biting switched off, and again with bites that hurt but pay the biter nothing directly.
+The page shows the living sea, its whole history, a family tree, a field guide of record holders printed like Anna Atkins's cyanotypes, ten replays with different luck, and two experiments under stricter rules: ten new seas with biting, without it, and with bites that hurt but pay the biter nothing directly; and eighty seas with and without a mountain and a stream.
 
 ## Run it
 
@@ -29,7 +29,7 @@ Everything the page needs is in `index.html`, `style.css`, `src/` and `data/`. T
 | `tools/found.mjs`, `tools/teeth.mjs`, `tools/split.mjs` | the findings in numbers; `tools/words.json` holds the sentences written from them |
 | `tools/stream.mjs`, `tools/guesses.md` | what the stream did, and what I had guessed before the histories were run |
 
-To remake the histories (each takes roughly five to twenty-two minutes with a dozen running at once):
+To remake the histories (each takes roughly ten to forty minutes with a dozen running at once):
 
 ```
 mkdir build
@@ -54,7 +54,7 @@ The same seed gives the same sea on the same build. Another compiler or processo
 
 An early version limited how far a body could turn in one step. Creatures evolved to whirl fast enough to hit the limit and were carried along for free. Another line lived off steering bends that the water did not push back on. Both are fixed, every history was run again, and `tools/audit.mjs` now looks for more: it lets the creatures of a snapshot live for a while, writes down how each one moved, and plays the same movements back with the exact forces.
 
-The third cheat was not a movement. Copying a gene can grow a part in exactly the same place as another, and the rules did not notice: eleven leaves in one spot each got full light, under one shell and beside one holdfast. The first try at the stream grew a reef of such bodies. The strict rules (`strict=1`) close this and a few smaller loopholes: a part needs a place of its own to feed, a shell protects only what is behind it, rock is solid for the whole body, and the grid smears the water less. All the experiments were grown again that way. The ten seas of the page keep the rules they grew with, where the cheat is much rarer. One flaw is known and still there, in every sea: the random jostling of the water has size 2 in the top 100 units and 0.7 below, chosen by where the kick starts, so free bodies are pushed down out of the bright layer and holders are not. With that mended (ten seas, mountain and stream, years 51 to 100), holding on was 1.2% instead of 2.2%, against 0.03% in still water.
+The third cheat was not a movement. Copying a gene can grow a part in exactly the same place as another, and the rules did not notice: eleven leaves in one spot each got full light, under one shell and beside one holdfast. The first try at the stream grew a reef of such bodies. The strict rules (`strict=1`) close this and a few smaller loopholes: a part needs a place of its own to feed, a shell protects only what is behind it, rock is solid for the whole body, and the grid smears the water less. All the experiments were grown again that way. The ten seas of the page keep the rules they grew with, where the cheat is much rarer. One flaw is known and still there, in every sea: the random jostling of the water has size 2 in the top 100 units and 0.7 below, chosen by where the kick starts, so free bodies are pushed down out of the bright layer and holders are not. With that mended and ten seas grown again in each of the four waters (seeds 1 to 10, years 51 to 100), the stream still raises the living share (1.44 times in the bowl, 1.63 at the mountain, 9 of 10 pairs each) and holding on (all 20 pairs). Holding on at the mountain with the stream was 1.2% instead of 2.2% (p 0.10), in the bowl with the stream 0.6% instead of 0.35% (p 0.42), so how many hold on is less certain than that the stream raises it.
 
 ## Tests
 
