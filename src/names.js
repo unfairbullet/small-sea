@@ -41,7 +41,7 @@ export class Namer {
   }
   free(g, e) { const s = this.used.get(g) ?? this.used.set(g, new Set()).get(g); if (s.has(e)) return false; s.add(e); return true; }
 }
-const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']; export const num = n => NUM[n] ?? String(n);
-const many = (n, w) => num(n) + ' ' + (n === 1 ? w : w === 'leaf' ? 'leaves' : w + 's');
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty']; export const num = n => NUM[n] ?? String(n);
+const many = (n, w) => num(n) + ' ' + (n === 1 ? w : w === 'leaf' ? 'leaves' : w === 'length of shell' ? 'lengths of shell' : w + 's');
 // "eight leaves, two mouths and a float"
-export function parts(l) { const a = [LEAF, MOUTH, FLOAT, SHELL, HOLD, TISSUE].filter(k => l.n[k]).map(k => many(l.n[k], k === SHELL ? 'shell plate' : k === TISSUE ? 'stalk piece' : KIND[k])); return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0]; }
+export function parts(l) { const a = [LEAF, MOUTH, FLOAT, SHELL, HOLD, TISSUE].filter(k => l.n[k]).map(k => many(l.n[k], k === SHELL ? 'length of shell' : k === TISSUE ? 'stalk piece' : KIND[k])); return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0]; }

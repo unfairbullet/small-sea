@@ -45,7 +45,7 @@ build/run.exe 1 160 strict=1 land=1 stream=60 tag=1401  # and with the stream, t
 build/run.exe 1 160 strict=1 bite=0 tag=2001            # no biting, seeds 1 to 10, tags 2001 to 2010
 build/run.exe 1 160 strict=1 eff=0 meal=0 tag=2201      # bites hurt but pay the biter nothing directly, tags 2201 to 2210
 
-node tools/pack.mjs 10 1406            # the two seas shown at twelve moments: 10 comes first, 1406 has the stream
+node tools/pack.mjs 10 1417            # the two seas shown at twelve moments: 10 comes first, 1417 has the stream and is the most typical of its twenty
 ```
 
 The same seed gives the same sea on the same build. Another compiler or processor may round differently, and then history takes another turn.
